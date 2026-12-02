@@ -1,0 +1,264 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+
+const { createApp } = require('../index');
+const { closeDb } = require('../db');
+const { closeBrowser } = require('../services/renderer');
+const { computeInvoiceStatus } = require('../services/statusEngine');
+
+function request(baseUrl, method, urlPath, { token, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(urlPath, baseUrl);
+    const payload = body ? JSON.stringify(body) : null;
+    const req = http.request(
+      url,
+      {
+        method,
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}),
+        },
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          const buf = Buffer.concat(chunks);
+          const ct = res.headers['content-type'] || '';
+          const parsed = ct.includes('application/json') ? JSON.parse(buf.toString('utf8')) : buf;
+          resolve({ status: res.statusCode, headers: res.headers, data: parsed });
+        });
+      }
+    );
+    req.on('error', reject);
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+async function runTests() {
+  const testDbUrl = process.env.TEST_DATABASE_URL || '';
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'amnik-test-'));
+  const dbPath = path.join(tmpDir, 'test.db');
+  const dbOpts = testDbUrl ? { databaseUrl: testDbUrl } : { dbPath, forceSqlite: true };
+  console.log('Running Digital Amnik end-to-end test suite using', testDbUrl ? 'Neon PostgreSQL' : dbPath);
+
+  let app = createApp(dbOpts);
+  let server = app.listen(0);
+  let port = server.address().port;
+  let baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // 0. Health & Vercel entrypoint check
+    const healthRes = await request(baseUrl, 'GET', '/api/health');
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.data.status, 'ok');
+    assert.equal(healthRes.data.storage, testDbUrl ? 'postgresql' : 'sqlite');
+    const vercelApp = require('../../api/index');
+    assert.equal(typeof vercelApp, 'function', 'api/index.js must export an Express app');
+    // 1. Auth login
+    const loginRes = await request(baseUrl, 'POST', '/api/auth/login', {
+      body: { email: 'admin@digitalamnik.com', password: 'Amnik@2026' },
+    });
+    assert.equal(loginRes.status, 200, 'Admin login must succeed');
+    const token = loginRes.data.token;
+    assert.ok(token, 'JWT token must be issued');
+
+    // 2. Verify initial months: December 2026, January 2027, February 2027
+    const monthsRes = await request(baseUrl, 'GET', '/api/months', { token });
+    assert.equal(monthsRes.status, 200);
+    const labels = monthsRes.data.months.map((m) => m.label);
+    assert.deepEqual(labels, ['December 2026', 'January 2027', 'February 2027']);
+    const decMonth = monthsRes.data.months[0];
+    const janMonth = monthsRes.data.months[1];
+
+    // 3. Create 12 active clients (invoice numbers MUST NOT be assigned yet)
+    for (let i = 1; i <= 12; i++) {
+      const cRes = await request(baseUrl, 'POST', '/api/clients', {
+        token,
+        body: {
+          client_name: `Client ${i}`,
+          company_name: `Company ${i} Pvt Ltd`,
+          phone: `98765432${String(i).padStart(2, '0')}`,
+          email: `client${i}@example.com`,
+          monthly_retainer: 15000 + i * 500,
+          payment_due_day: i <= 5 ? 1 : 15,
+          grace_period: 3,
+          service_description: '360° Digital Marketing Retainer',
+          status: 'Active',
+        },
+      });
+      assert.equal(cRes.status, 201, `Client ${i} creation failed`);
+    }
+
+    // Verify settings sequence hasn't moved
+    const settingsBefore = await request(baseUrl, 'GET', '/api/settings', { token });
+    assert.equal(settingsBefore.data.settings.invoice_start_number, 55);
+    assert.equal(settingsBefore.data.settings.last_invoice_number, 54);
+
+    // 4. Carry forward active clients into December 2026 and bulk-generate -> 55..66
+    const syncDec = await request(baseUrl, 'POST', `/api/months/${decMonth.id}/sync-clients`, { token });
+    assert.equal(syncDec.data.added, 12);
+
+    const genDec = await request(baseUrl, 'POST', '/api/invoices/bulk-generate', {
+      token,
+      body: { month_id: decMonth.id },
+    });
+    assert.equal(genDec.status, 200);
+    assert.equal(genDec.data.newlyGenerated, 12);
+
+    const decInvoicesRes = await request(baseUrl, 'GET', `/api/invoices?month_id=${decMonth.id}&sort_by=invoice_number`, {
+      token,
+    });
+    const decNumbers = decInvoicesRes.data.invoices.map((i) => i.invoice_number);
+    assert.deepEqual(
+      decNumbers,
+      [55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66],
+      'December 2026 invoices must sequentially number 55..66'
+    );
+
+    // 5. Duplicate prevention: re-generating Dec must yield 0 newlyGenerated & keep 55..66
+    const regenDec = await request(baseUrl, 'POST', '/api/invoices/bulk-generate', {
+      token,
+      body: { month_id: decMonth.id },
+    });
+    assert.equal(regenDec.data.newlyGenerated, 0);
+    assert.equal(regenDec.data.alreadyGenerated, 12);
+
+    // 6. Sequential numbering across months: carry forward Jan 2027 & generate -> 67..78
+    await request(baseUrl, 'POST', `/api/months/${janMonth.id}/sync-clients`, { token });
+    const genJan = await request(baseUrl, 'POST', '/api/invoices/bulk-generate', {
+      token,
+      body: { month_id: janMonth.id },
+    });
+    assert.equal(genJan.data.newlyGenerated, 12);
+
+    const janInvoicesRes = await request(baseUrl, 'GET', `/api/invoices?month_id=${janMonth.id}&sort_by=invoice_number`, {
+      token,
+    });
+    const janNumbers = janInvoicesRes.data.invoices.map((i) => i.invoice_number);
+    assert.equal(janNumbers[0], 67, 'January 2027 must continue at #67 without resetting');
+    assert.equal(janNumbers[11], 78);
+
+    // 7. Payment status logic & calendar-date overdue calculations (matches prompt & image 2)
+    const sampleInv = { total_amount_paise: 1500000, amount_paid_paise: 0, due_date: '2026-12-01', grace_period: 3 };
+    assert.equal(computeInvoiceStatus({ ...sampleInv, amount_paid_paise: 1500000, actual_payment_date: '2026-12-01' }, '2026-12-05').status_color, 'green');
+    assert.equal(computeInvoiceStatus(sampleInv, '2026-12-04').computed_status, 'grace_period');
+    assert.equal(computeInvoiceStatus(sampleInv, '2026-12-04').status_color, 'orange');
+    assert.equal(computeInvoiceStatus(sampleInv, '2026-12-05').computed_status, 'overdue');
+    assert.equal(computeInvoiceStatus(sampleInv, '2026-12-05').status_color, 'red');
+    const paidInGrace = computeInvoiceStatus(
+      { ...sampleInv, amount_paid_paise: 1500000, actual_payment_date: '2026-12-03' },
+      '2026-12-10'
+    );
+    assert.equal(paidInGrace.status_color, 'green');
+    assert.equal(paidInGrace.paid_in_grace_period, true);
+
+    // 8. Partial payments & full payment transition
+    const targetInv = decInvoicesRes.data.invoices[0]; // #55
+    const part1 = await request(baseUrl, 'POST', '/api/payments', {
+      token,
+      body: {
+        invoice_id: targetInv.id,
+        payment_date: '2026-12-01',
+        amount: 5000,
+        payment_mode: 'UPI',
+        transaction_ref: 'UPI-101',
+      },
+    });
+    assert.equal(part1.status, 201);
+    assert.equal(part1.data.invoice.computed_status, 'partially_paid');
+    assert.equal(part1.data.invoice.remaining_balance, targetInv.total_amount - 5000);
+
+    const part2 = await request(baseUrl, 'POST', '/api/payments', {
+      token,
+      body: {
+        invoice_id: targetInv.id,
+        payment_date: '2026-12-02',
+        amount: targetInv.total_amount - 5000,
+        payment_mode: 'Bank Transfer',
+        transaction_ref: 'NEFT-202',
+      },
+    });
+    assert.equal(part2.status, 201);
+    assert.equal(part2.data.invoice.computed_status, 'paid');
+    assert.equal(part2.data.invoice.status_color, 'green');
+    assert.equal(part2.data.invoice.remaining_balance, 0);
+
+    // 9. New month creation carries forward clients WITHOUT carrying payment status
+    const marRes = await request(baseUrl, 'POST', '/api/months', {
+      token,
+      body: { year: 2027, month: 3 },
+    });
+    assert.equal(marRes.status, 201);
+    assert.equal(marRes.data.month.label, 'March 2027');
+    assert.equal(marRes.data.carriedCount, 12);
+    const marInvoices = await request(baseUrl, 'GET', `/api/invoices?month_id=${marRes.data.month.id}`, { token });
+    assert.ok(marInvoices.data.invoices.every((i) => i.invoice_number === null && i.amount_paid === 0));
+
+    // 10. Deleting a client preserves historical invoices
+    const clientsList = await request(baseUrl, 'GET', '/api/clients', { token });
+    const firstClient = clientsList.data.clients[0];
+    const delClient = await request(baseUrl, 'DELETE', `/api/clients/${firstClient.id}`, { token });
+    assert.equal(delClient.status, 200);
+    const invCheck = await request(baseUrl, 'GET', `/api/invoices/${targetInv.id}`, { token });
+    assert.equal(invCheck.status, 200);
+    assert.equal(invCheck.data.invoice.invoice_number, 55);
+
+    // 11. PDF, JPG, and Bulk ZIP generation
+    const pdfRes = await request(baseUrl, 'GET', `/api/downloads/invoice/${targetInv.id}/pdf`, { token });
+    assert.equal(pdfRes.status, 200);
+    assert.ok(pdfRes.data.subarray(0, 5).toString('utf8') === '%PDF-', 'Output must be a valid PDF binary');
+
+    const jpgRes = await request(baseUrl, 'GET', `/api/downloads/invoice/${targetInv.id}/image?format=jpg`, { token });
+    assert.equal(jpgRes.status, 200);
+    assert.equal(jpgRes.data[0], 0xff);
+    assert.equal(jpgRes.data[1], 0xd8);
+
+    const firstThreeIds = decInvoicesRes.data.invoices.slice(0, 3).map((i) => i.id);
+    const zipRes = await request(baseUrl, 'POST', '/api/downloads/bulk-zip', {
+      token,
+      body: { invoice_ids: firstThreeIds, format: 'both' },
+    });
+    assert.equal(zipRes.status, 200);
+    assert.equal(zipRes.data[0], 0x50); // 'P'
+    assert.equal(zipRes.data[1], 0x4b); // 'K'
+    assert.ok(zipRes.data.toString('latin1').includes('Invoice_55_Client_1.jpg'), 'ZIP must contain named JPG');
+    assert.ok(zipRes.data.toString('latin1').includes('Invoice_55_Client_1.pdf'), 'ZIP must contain named PDF');
+
+    // 12. Persistence across server restart
+    await new Promise((r) => server.close(r));
+    await closeDb();
+
+    app = createApp(dbOpts);
+    server = app.listen(0);
+    port = server.address().port;
+    baseUrl = `http://127.0.0.1:${port}`;
+
+    const afterRestartInv = await request(baseUrl, 'GET', `/api/invoices/${targetInv.id}`, { token });
+    assert.equal(afterRestartInv.status, 200);
+    assert.equal(afterRestartInv.data.invoice.invoice_number, 55);
+    assert.equal(afterRestartInv.data.invoice.computed_status, 'paid');
+    assert.equal(afterRestartInv.data.payments.length, 2);
+
+    // Verify DB-stored logo asset endpoint works cleanly
+    const logoRes = await request(baseUrl, 'GET', '/api/settings/asset/logo');
+    assert.equal(logoRes.status, 200);
+    assert.ok(logoRes.headers['content-type'].startsWith('image/'));
+
+    console.log('ALL 13 END-TO-END TESTS PASSED SUCCESSFULLY!');
+  } finally {
+    await closeBrowser().catch(() => {});
+    await new Promise((r) => server.close(r));
+    await closeDb();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+runTests().catch((err) => {
+  console.error('TEST FAILED:', err);
+  process.exit(1);
+});

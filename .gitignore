@@ -1,0 +1,14 @@
+node_modules/
+client/node_modules/
+server/node_modules/
+client/dist/
+data/
+server/data/*.db*
+server/data/server.log
+server/data/uploads/
+.env
+.env.local
+.env*.local
+.neon
+.vercel
+.neon
