@@ -144,7 +144,37 @@ export default function ReportsPage({ settings }) {
             <div className="px-5 py-3.5 border-b border-slate-100 font-semibold text-sm text-slate-900">
               Month-Wise Revenue &amp; Collection Breakdown
             </div>
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-100 text-xs tabular-nums">
+              {(report?.monthly_breakdown || []).map((m) => (
+                <div key={m.month_id} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-sm">{m.label}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">
+                      {m.collection_rate}%
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-slate-600">
+                    <div>
+                      Invoiced: <strong className="text-slate-900">{formatINR(m.revenue_invoiced, symbol)}</strong>
+                    </div>
+                    <div>
+                      Received:{' '}
+                      <strong className="text-emerald-700">{formatINR(m.payments_received, symbol)}</strong>
+                    </div>
+                    <div>
+                      Outstanding: <strong className="text-orange-600">{formatINR(m.outstanding, symbol)}</strong>
+                    </div>
+                    <div>
+                      Overdue: <strong className="text-red-600">{formatINR(m.overdue, symbol)}</strong>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Generated: {m.generated_invoices} / {m.total_invoices} invoices
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">
@@ -188,7 +218,30 @@ export default function ReportsPage({ settings }) {
               <div className="px-5 py-3.5 border-b border-slate-100 font-semibold text-sm text-slate-900">
                 Client-Wise Outstanding Balances
               </div>
-              <div className="overflow-x-auto">
+              <div className="md:hidden divide-y divide-slate-100 text-xs tabular-nums">
+                {(report?.client_outstanding || []).length === 0 ? (
+                  <div className="py-6 text-center text-slate-500">No client invoice data in this scope.</div>
+                ) : (
+                  report.client_outstanding.map((c, idx) => (
+                    <div key={idx} className="p-4 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 text-sm truncate">{c.client_name}</div>
+                          {c.company_name && <div className="text-slate-500 truncate">{c.company_name}</div>}
+                        </div>
+                        <span className="font-bold text-orange-600 text-sm shrink-0">
+                          {formatINR(c.outstanding_amount, symbol)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-slate-500">
+                        <span>Invoiced: {formatINR(c.total_invoiced, symbol)}</span>
+                        <span className="text-emerald-700">Received: {formatINR(c.total_received, symbol)}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase text-slate-500">

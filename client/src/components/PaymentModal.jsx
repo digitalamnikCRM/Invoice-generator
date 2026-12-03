@@ -90,14 +90,14 @@ export default function PaymentModal({ open, invoice, currencySymbol = '₹', on
   const isFullyPaid = remaining <= 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="font-semibold text-slate-900 text-base">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/50 backdrop-blur-[1px]">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="font-semibold text-slate-900 text-sm sm:text-base">
               {isFullyPaid ? 'Payment History' : 'Record Payment'}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5 truncate">
               {invoice.client_name} •{' '}
               {invoice.invoice_number ? `Invoice #${invoice.invoice_number}` : 'Draft Invoice'} • Due{' '}
               {formatDate(invoice.due_date)}
@@ -106,15 +106,15 @@ export default function PaymentModal({ open, invoice, currencySymbol = '₹', on
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-5">
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-4 sm:space-y-5">
           {/* Financial Summary */}
-          <div className="grid grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+          <div className="grid grid-cols-1 xs:grid-cols-3 sm:grid-cols-3 gap-2.5 sm:gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-3.5">
             <div>
               <div className="text-[11px] font-medium text-slate-500">Invoice Total</div>
               <div className="text-sm font-bold text-slate-900 tabular-nums mt-0.5">

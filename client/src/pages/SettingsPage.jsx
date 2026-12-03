@@ -114,7 +114,7 @@ export default function SettingsPage({ settings, onSettingsUpdated, user, onUser
     <div className="space-y-6 max-w-5xl">
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
+          className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
             toast.type === 'error'
               ? 'bg-red-50 border-red-200 text-red-800'
               : 'bg-slate-900 border-slate-800 text-white'
@@ -141,7 +141,7 @@ export default function SettingsPage({ settings, onSettingsUpdated, user, onUser
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
               <div className="text-xs font-semibold text-slate-700">Digital Amnik Logo</div>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                 {form.logo_url ? (
                   <img
                     src={form.logo_url}
@@ -185,7 +185,7 @@ export default function SettingsPage({ settings, onSettingsUpdated, user, onUser
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
               <div className="text-xs font-semibold text-slate-700">Authorized Signature Image</div>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                 {form.signature_url ? (
                   <img
                     src={form.signature_url}

@@ -110,7 +110,7 @@ export default function Layout({ activePage, onNavigate, user, settings, reminde
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-50">
+    <div className="min-h-screen flex bg-slate-50 overflow-x-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">{sidebarContent}</aside>
 
@@ -118,27 +118,48 @@ export default function Layout({ activePage, onNavigate, user, settings, reminde
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} />
-          <div className="relative w-64 max-w-[80vw] h-full z-10">{sidebarContent}</div>
+          <div className="relative w-72 max-w-[82vw] h-full z-10">{sidebarContent}</div>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+        <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
+            aria-label="Open menu"
             onClick={() => setMobileOpen(true)}
-            className="p-2 -ml-2 rounded-lg text-slate-700 hover:bg-slate-100"
+            className="p-2 -ml-1 rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200"
           >
             <Menu className="h-5 w-5" />
           </button>
-          <span className="font-bold text-slate-900 text-sm">
-            {settings?.business_name || 'Digital Amnik'}
-          </span>
-          <div className="w-8" />
+          <div className="flex items-center gap-2 min-w-0">
+            {settings?.logo_url ? (
+              <img
+                src={settings.logo_url}
+                alt={settings.business_name || 'Digital Amnik'}
+                className="h-7 w-7 rounded object-contain border border-slate-200 bg-white p-0.5 shrink-0"
+              />
+            ) : (
+              <div className="h-7 w-7 rounded bg-slate-900 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                DA
+              </div>
+            )}
+            <span className="font-bold text-slate-900 text-sm truncate">
+              {settings?.business_name || 'Digital Amnik'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            title="Sign out"
+            className="p-2 -mr-1 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">{children}</main>
       </div>
     </div>
   );

@@ -317,7 +317,7 @@ export default function InvoicesPage({ settings, initialMonthId }) {
     <div className="space-y-5">
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
+          className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
             toast.type === 'error'
               ? 'bg-red-50 border-red-200 text-red-800'
               : 'bg-slate-900 border-slate-800 text-white'
@@ -329,8 +329,8 @@ export default function InvoicesPage({ settings, initialMonthId }) {
 
       {busyMessage && (
         <div className="px-4 py-2.5 rounded-lg bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800 flex items-center gap-2">
-          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-          {busyMessage}
+          <RefreshCw className="h-3.5 w-3.5 animate-spin shrink-0" />
+          <span>{busyMessage}</span>
         </div>
       )}
 
@@ -339,28 +339,28 @@ export default function InvoicesPage({ settings, initialMonthId }) {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Monthly Invoices</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Sequential invoice numbering (starts at #{settings?.invoice_start_number || 55}), payment status & bulk PDF/JPG ZIP export.
+            Sequential invoice numbering (starts at #{settings?.invoice_start_number || 55}), payment status &amp; bulk PDF/JPG ZIP export.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           {activeMonthId !== 'all' && (
             <>
               <button
                 type="button"
                 onClick={handleSyncClients}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Carry Forward Active Clients
+                <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Carry Forward</span>
               </button>
               <button
                 type="button"
                 onClick={() => setInvoiceModalState({ open: true, invoice: null })}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-800 hover:bg-slate-50"
               >
-                <Plus className="h-3.5 w-3.5" />
-                Add Invoice
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Add Invoice</span>
               </button>
             </>
           )}
@@ -369,10 +369,12 @@ export default function InvoicesPage({ settings, initialMonthId }) {
             type="button"
             onClick={handleBulkGenerate}
             disabled={invoices.length === 0 || Boolean(busyMessage)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
           >
-            <Hash className="h-3.5 w-3.5" />
-            {selectedIds.size > 0 ? `Generate Selected (${selectedIds.size})` : 'Generate All Invoices'}
+            <Hash className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              {selectedIds.size > 0 ? `Generate (${selectedIds.size})` : 'Generate All'}
+            </span>
           </button>
 
           <div className="relative">
@@ -380,16 +382,18 @@ export default function InvoicesPage({ settings, initialMonthId }) {
               type="button"
               disabled={invoices.length === 0 || Boolean(busyMessage)}
               onClick={() => setZipMenuOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-50"
             >
-              <Archive className="h-3.5 w-3.5" />
-              {selectedIds.size > 0 ? `Download ZIP (${selectedIds.size})` : 'Download All as ZIP'}
-              <ChevronDown className="h-3.5 w-3.5" />
+              <Archive className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                {selectedIds.size > 0 ? `ZIP (${selectedIds.size})` : 'Download ZIP'}
+              </span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" />
             </button>
             {zipMenuOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setZipMenuOpen(false)} />
-                <div className="absolute right-0 mt-1.5 w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-20">
+                <div className="absolute right-0 mt-1.5 w-56 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-20">
                   <button
                     type="button"
                     onClick={() => handleBulkZip('jpg')}
@@ -523,7 +527,7 @@ export default function InvoicesPage({ settings, initialMonthId }) {
         </div>
       </div>
 
-      {/* Invoices Table */}
+      {/* Invoices List: Mobile Cards + Desktop Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-10 text-center text-sm text-slate-500">Loading invoices...</div>
@@ -531,31 +535,29 @@ export default function InvoicesPage({ settings, initialMonthId }) {
           <div className="p-10 text-center space-y-2">
             <div className="text-sm font-medium text-slate-700">No invoices match your current filter.</div>
             <p className="text-xs text-slate-500">
-              Add active clients in the Clients tab and click &ldquo;Carry Forward Active Clients&rdquo;, or click &ldquo;Add Invoice&rdquo;.
+              Add active clients in the Clients tab and click &ldquo;Carry Forward&rdquo;, or click &ldquo;Add Invoice&rdquo;.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="py-3 px-3 w-9">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.size === invoices.length && invoices.length > 0}
-                      onChange={toggleSelectAll}
-                      className="rounded border-slate-300"
-                    />
-                  </th>
-                  <th className="py-3 px-3">Inv #</th>
-                  <th className="py-3 px-3">Client / Service</th>
-                  <th className="py-3 px-3">Dates &amp; Grace</th>
-                  <th className="py-3 px-3 text-right">Amount</th>
-                  <th className="py-3 px-3">Status</th>
-                  <th className="py-3 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden">
+              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
+                <label className="inline-flex items-center gap-2 font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.size === invoices.length && invoices.length > 0}
+                    onChange={toggleSelectAll}
+                    className="rounded border-slate-300"
+                  />
+                  Select All ({invoices.length})
+                </label>
+                {selectedIds.size > 0 && (
+                  <span className="text-blue-600 font-semibold">{selectedIds.size} selected</span>
+                )}
+              </div>
+
+              <div className="divide-y divide-slate-100">
                 {invoices.map((inv) => {
                   const rowTint = inv.is_paid
                     ? 'bg-emerald-50/35'
@@ -563,142 +565,298 @@ export default function InvoicesPage({ settings, initialMonthId }) {
                     ? 'bg-red-50/30'
                     : '';
                   return (
-                    <tr key={inv.id} className={`hover:bg-slate-50/80 transition-colors ${rowTint}`}>
-                      <td className="py-3.5 px-3 align-top">
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(inv.id)}
-                          onChange={() => toggleSelect(inv.id)}
-                          className="rounded border-slate-300 mt-1"
-                        />
-                      </td>
-                      <td className="py-3.5 px-3 align-top whitespace-nowrap">
-                        {inv.invoice_number ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold tabular-nums">
-                            #{inv.invoice_number}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleGenerateSingle(inv)}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-semibold hover:bg-blue-100"
-                          >
-                            <Hash className="h-3 w-3" />
-                            Generate
-                          </button>
-                        )}
-                        {activeMonthId === 'all' && (
-                          <div className="text-[11px] text-slate-400 mt-1">{inv.month_label}</div>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-3 align-top min-w-[200px]">
-                        <div className="font-semibold text-slate-900 text-sm">{inv.client_name}</div>
-                        {inv.company_name && (
-                          <div className="text-slate-600 font-medium">{inv.company_name}</div>
-                        )}
-                        <div className="text-slate-500 mt-0.5 line-clamp-1">{inv.service_description}</div>
-                      </td>
-                      <td className="py-3.5 px-3 align-top whitespace-nowrap text-slate-600 space-y-0.5">
-                        <div>
-                          <span className="text-slate-400">Due:</span>{' '}
-                          <strong className="text-slate-800">{formatDate(inv.due_date)}</strong>
-                        </div>
-                        <div className="text-[11px] text-slate-500">Grace: {inv.grace_period}d</div>
-                        {inv.actual_payment_date && (
-                          <div className="text-[11px] text-emerald-700 font-medium">
-                            Paid: {formatDate(inv.actual_payment_date)}
+                    <div key={inv.id} className={`p-4 space-y-3 ${rowTint}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(inv.id)}
+                            onChange={() => toggleSelect(inv.id)}
+                            className="rounded border-slate-300 mt-1 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 text-sm truncate">{inv.client_name}</div>
+                            {inv.company_name && (
+                              <div className="text-xs text-slate-600 font-medium truncate">{inv.company_name}</div>
+                            )}
+                            <div className="text-xs text-slate-500 mt-0.5 line-clamp-1">{inv.service_description}</div>
                           </div>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-3 align-top text-right whitespace-nowrap tabular-nums">
-                        <div className="font-bold text-slate-900 text-sm">
-                          {formatINR(inv.total_amount, symbol)}
                         </div>
-                        {inv.amount_paid > 0 && inv.remaining_balance > 0 && (
-                          <div className="text-[11px] mt-0.5">
-                            <span className="text-emerald-700">Paid: {formatINR(inv.amount_paid, symbol)}</span>
-                            <br />
-                            <span className="text-orange-600 font-semibold">
-                              Bal: {formatINR(inv.remaining_balance, symbol)}
+                        <div className="shrink-0 text-right">
+                          {inv.invoice_number ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-900 text-white text-xs font-bold tabular-nums">
+                              #{inv.invoice_number}
                             </span>
-                          </div>
-                        )}
-                        {inv.apply_gst && (
-                          <div className="text-[10px] text-slate-400">Incl. {inv.gst_percent}% GST</div>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-3 align-top">
-                        <StatusBadge invoice={inv} />
-                      </td>
-                      <td className="py-3.5 px-3 align-top text-right">
-                        <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setPaymentModalInvoice(inv)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold transition-colors ${
-                              inv.is_paid
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                                : 'bg-emerald-600 text-white hover:bg-emerald-700'
-                            }`}
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            {inv.is_paid ? 'Payments' : 'MARK AS PAID'}
-                          </button>
-
-                          <button
-                            type="button"
-                            title="Preview Invoice"
-                            onClick={() => setPreviewInvoice(inv)}
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            title="Download PDF"
-                            onClick={() => handleDownloadSingle(inv, 'pdf')}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium"
-                          >
-                            <FileText className="h-3.5 w-3.5 text-red-600" />
-                            PDF
-                          </button>
-
-                          <button
-                            type="button"
-                            title="Download JPG"
-                            onClick={() => handleDownloadSingle(inv, 'jpg')}
-                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium"
-                          >
-                            <FileImage className="h-3.5 w-3.5 text-blue-600" />
-                            JPG
-                          </button>
-
-                          <button
-                            type="button"
-                            title="Edit Invoice"
-                            onClick={() => setInvoiceModalState({ open: true, invoice: inv })}
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
-                          >
-                            <Edit2 className="h-3.5 w-3.5" />
-                          </button>
-
-                          <button
-                            type="button"
-                            title="Delete Invoice"
-                            onClick={() => handleDeleteInvoice(inv)}
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-red-600 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleGenerateSingle(inv)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold"
+                            >
+                              <Hash className="h-3 w-3" />
+                              Generate
+                            </button>
+                          )}
+                          {activeMonthId === 'all' && (
+                            <div className="text-[11px] text-slate-400 mt-1">{inv.month_label}</div>
+                          )}
                         </div>
-                      </td>
-                    </tr>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="text-slate-600 space-y-0.5">
+                          <div>
+                            Due: <strong className="text-slate-800">{formatDate(inv.due_date)}</strong> • Grace:{' '}
+                            {inv.grace_period}d
+                          </div>
+                          {inv.actual_payment_date && (
+                            <div className="text-[11px] text-emerald-700 font-medium">
+                              Paid: {formatDate(inv.actual_payment_date)}
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-right tabular-nums shrink-0">
+                          <div className="font-bold text-slate-900 text-sm">
+                            {formatINR(inv.total_amount, symbol)}
+                          </div>
+                          {inv.amount_paid > 0 && inv.remaining_balance > 0 && (
+                            <div className="text-[11px] text-orange-600 font-semibold">
+                              Bal: {formatINR(inv.remaining_balance, symbol)}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <StatusBadge invoice={inv} />
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setPaymentModalInvoice(inv)}
+                          className={`flex-1 min-w-[120px] inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg font-semibold ${
+                            inv.is_paid
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-emerald-600 text-white'
+                          }`}
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {inv.is_paid ? 'Payments' : 'MARK AS PAID'}
+                        </button>
+                        <button
+                          type="button"
+                          title="Preview"
+                          onClick={() => setPreviewInvoice(inv)}
+                          className="p-2 rounded-lg border border-slate-200 text-slate-600 bg-white"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadSingle(inv, 'pdf')}
+                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-slate-200 text-slate-700 bg-white font-medium"
+                        >
+                          <FileText className="h-3.5 w-3.5 text-red-600" />
+                          PDF
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadSingle(inv, 'jpg')}
+                          className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-slate-200 text-slate-700 bg-white font-medium"
+                        >
+                          <FileImage className="h-3.5 w-3.5 text-blue-600" />
+                          JPG
+                        </button>
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => setInvoiceModalState({ open: true, invoice: inv })}
+                          className="p-2 rounded-lg border border-slate-200 text-slate-600 bg-white"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Delete"
+                          onClick={() => handleDeleteInvoice(inv)}
+                          className="p-2 rounded-lg border border-slate-200 text-slate-500 hover:text-red-600 bg-white"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-3 w-9">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.size === invoices.length && invoices.length > 0}
+                        onChange={toggleSelectAll}
+                        className="rounded border-slate-300"
+                      />
+                    </th>
+                    <th className="py-3 px-3">Inv #</th>
+                    <th className="py-3 px-3">Client / Service</th>
+                    <th className="py-3 px-3">Dates &amp; Grace</th>
+                    <th className="py-3 px-3 text-right">Amount</th>
+                    <th className="py-3 px-3">Status</th>
+                    <th className="py-3 px-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {invoices.map((inv) => {
+                    const rowTint = inv.is_paid
+                      ? 'bg-emerald-50/35'
+                      : inv.is_overdue
+                      ? 'bg-red-50/30'
+                      : '';
+                    return (
+                      <tr key={inv.id} className={`hover:bg-slate-50/80 transition-colors ${rowTint}`}>
+                        <td className="py-3.5 px-3 align-top">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(inv.id)}
+                            onChange={() => toggleSelect(inv.id)}
+                            className="rounded border-slate-300 mt-1"
+                          />
+                        </td>
+                        <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                          {inv.invoice_number ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-900 text-white font-bold tabular-nums">
+                              #{inv.invoice_number}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleGenerateSingle(inv)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-semibold hover:bg-blue-100"
+                            >
+                              <Hash className="h-3 w-3" />
+                              Generate
+                            </button>
+                          )}
+                          {activeMonthId === 'all' && (
+                            <div className="text-[11px] text-slate-400 mt-1">{inv.month_label}</div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3 align-top min-w-[200px]">
+                          <div className="font-semibold text-slate-900 text-sm">{inv.client_name}</div>
+                          {inv.company_name && (
+                            <div className="text-slate-600 font-medium">{inv.company_name}</div>
+                          )}
+                          <div className="text-slate-500 mt-0.5 line-clamp-1">{inv.service_description}</div>
+                        </td>
+                        <td className="py-3.5 px-3 align-top whitespace-nowrap text-slate-600 space-y-0.5">
+                          <div>
+                            <span className="text-slate-400">Due:</span>{' '}
+                            <strong className="text-slate-800">{formatDate(inv.due_date)}</strong>
+                          </div>
+                          <div className="text-[11px] text-slate-500">Grace: {inv.grace_period}d</div>
+                          {inv.actual_payment_date && (
+                            <div className="text-[11px] text-emerald-700 font-medium">
+                              Paid: {formatDate(inv.actual_payment_date)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3 align-top text-right whitespace-nowrap tabular-nums">
+                          <div className="font-bold text-slate-900 text-sm">
+                            {formatINR(inv.total_amount, symbol)}
+                          </div>
+                          {inv.amount_paid > 0 && inv.remaining_balance > 0 && (
+                            <div className="text-[11px] mt-0.5">
+                              <span className="text-emerald-700">Paid: {formatINR(inv.amount_paid, symbol)}</span>
+                              <br />
+                              <span className="text-orange-600 font-semibold">
+                                Bal: {formatINR(inv.remaining_balance, symbol)}
+                              </span>
+                            </div>
+                          )}
+                          {inv.apply_gst && (
+                            <div className="text-[10px] text-slate-400">Incl. {inv.gst_percent}% GST</div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3 align-top">
+                          <StatusBadge invoice={inv} />
+                        </td>
+                        <td className="py-3.5 px-3 align-top text-right">
+                          <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setPaymentModalInvoice(inv)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-semibold transition-colors ${
+                                inv.is_paid
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                              }`}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              {inv.is_paid ? 'Payments' : 'MARK AS PAID'}
+                            </button>
+
+                            <button
+                              type="button"
+                              title="Preview Invoice"
+                              onClick={() => setPreviewInvoice(inv)}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              title="Download PDF"
+                              onClick={() => handleDownloadSingle(inv, 'pdf')}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium"
+                            >
+                              <FileText className="h-3.5 w-3.5 text-red-600" />
+                              PDF
+                            </button>
+
+                            <button
+                              type="button"
+                              title="Download JPG"
+                              onClick={() => handleDownloadSingle(inv, 'jpg')}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium"
+                            >
+                              <FileImage className="h-3.5 w-3.5 text-blue-600" />
+                              JPG
+                            </button>
+
+                            <button
+                              type="button"
+                              title="Edit Invoice"
+                              onClick={() => setInvoiceModalState({ open: true, invoice: inv })}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              title="Delete Invoice"
+                              onClick={() => handleDeleteInvoice(inv)}
+                              className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
