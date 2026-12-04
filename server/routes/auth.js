@@ -2,6 +2,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { getDb } = require('../db');
 const { signToken, authMiddleware } = require('../auth');
+const { getPublicSettings } = require('./settings');
+const { computeInvoiceStatus, diffDays, getTodayDateStr } = require('../services/statusEngine');
 const asyncHandler = require('../utils/asyncHandler');
 
 const router = express.Router();
@@ -36,6 +38,33 @@ router.get(
       return res.status(404).json({ error: 'User not found' });
     }
     return res.json({ user });
+  })
+);
+
+router.get(
+  '/bootstrap',
+  authMiddleware,
+  asyncHandler(async (req, res) => {
+    const db = getDb();
+    const today = getTodayDateStr();
+    const [user, settings, openRows] = await Promise.all([
+      db.get('SELECT id, email, name, created_at FROM users WHERE id = ?', [req.user.id]),
+      getPublicSettings(db),
+      db.all(
+        'SELECT total_amount_paise, amount_paid_paise, due_date, grace_period, actual_payment_date FROM invoices WHERE amount_paid_paise < total_amount_paise'
+      ),
+    ]);
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    let reminderCount = 0;
+    for (const r of openRows) {
+      const st = computeInvoiceStatus(r, today);
+      if (st.is_overdue || diffDays(r.due_date, today) === 0) {
+        reminderCount += 1;
+      }
+    }
+    return res.json({ user, settings, reminder_count: reminderCount });
   })
 );
 

@@ -67,6 +67,11 @@ async function runTests() {
     const token = loginRes.data.token;
     assert.ok(token, 'JWT token must be issued');
 
+    const bootRes = await request(baseUrl, 'GET', '/api/auth/bootstrap', { token });
+    assert.equal(bootRes.status, 200, 'Bootstrap endpoint must succeed');
+    assert.equal(bootRes.data.user.email, 'admin@digitalamnik.com');
+    assert.ok(bootRes.data.settings && bootRes.data.settings.business_name);
+
     // 2. Verify initial months: December 2026, January 2027, February 2027
     const monthsRes = await request(baseUrl, 'GET', '/api/months', { token });
     assert.equal(monthsRes.status, 200);
@@ -297,7 +302,22 @@ async function runTests() {
     assert.equal(decAfterImport.data.invoices[0].invoice_date, '2026-12-15');
     assert.equal(decAfterImport.data.invoices[0].due_date, '2026-12-15');
 
-    console.log('ALL 14 END-TO-END TESTS PASSED SUCCESSFULLY!');
+    // 14. Editing an active client syncs unpaid current-month numbered invoice while preserving invoice_number & paid invoices
+    const excelClientList = await request(baseUrl, 'GET', '/api/clients?search=Excel', { token });
+    const excelClient = excelClientList.data.clients[0];
+    const genExcel = await request(baseUrl, 'POST', `/api/invoices/${decAfterImport.data.invoices[0].id}/generate`, { token });
+    const assignedNum = genExcel.data.invoice.invoice_number;
+    assert.ok(assignedNum >= 79);
+
+    await request(baseUrl, 'PUT', `/api/clients/${excelClient.id}`, {
+      token,
+      body: { ...excelClient, monthly_retainer: 12500 },
+    });
+    const decAfterEdit = await request(baseUrl, 'GET', `/api/invoices/${decAfterImport.data.invoices[0].id}`, { token });
+    assert.equal(decAfterEdit.data.invoice.total_amount, 12500, 'Editing client must sync unpaid numbered Dec invoice');
+    assert.equal(decAfterEdit.data.invoice.invoice_number, assignedNum, 'Invoice number must be preserved on edit');
+
+    console.log('ALL 15 END-TO-END TESTS PASSED SUCCESSFULLY!');
   } finally {
     await closeBrowser().catch(() => {});
     await new Promise((r) => server.close(r));

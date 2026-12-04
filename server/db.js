@@ -439,8 +439,15 @@ async function seedInitialData(db, { isLocalDefault = false } = {}) {
   const defaultLogoData = readAssetDataUri('digital_amnik_logo.png', 'image/png');
   const defaultLogoPath = path.join(ASSETS_DIR, 'digital_amnik_logo.png');
 
-  const settingsCountRow = await db.get('SELECT COUNT(*) AS cnt FROM settings');
-  if (Number(settingsCountRow?.cnt || 0) === 0) {
+  const counts = await db.get(`
+    SELECT
+      (SELECT COUNT(*) FROM settings) AS settings_cnt,
+      (SELECT COUNT(*) FROM invoice_sequence) AS seq_cnt,
+      (SELECT COUNT(*) FROM users) AS users_cnt,
+      (SELECT COUNT(*) FROM billing_months) AS months_cnt
+  `);
+
+  if (Number(counts?.settings_cnt || 0) === 0) {
     await db.run(
       `INSERT INTO settings (
         id, business_name, business_type, business_address, business_email, business_phone, business_website,
@@ -465,15 +472,15 @@ async function seedInitialData(db, { isLocalDefault = false } = {}) {
         now,
       ]
     );
-  } else {
-    const existingSettings = await db.get('SELECT * FROM settings WHERE id = 1');
+  } else if (isLocalDefault) {
+    const existingSettings = await db.get('SELECT id, logo_data, logo_path, signature_data, signature_path FROM settings WHERE id = 1');
     if (existingSettings && !existingSettings.logo_data) {
       let dataToStore = '';
       if (existingSettings.logo_path && fs.existsSync(existingSettings.logo_path)) {
         const ext = path.extname(existingSettings.logo_path).toLowerCase();
         const mime = ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.svg' ? 'image/svg+xml' : 'image/png';
         dataToStore = `data:${mime};base64,${fs.readFileSync(existingSettings.logo_path).toString('base64')}`;
-      } else if (isLocalDefault || db.isPostgres) {
+      } else {
         dataToStore = defaultLogoData;
       }
       if (dataToStore) {
@@ -488,13 +495,11 @@ async function seedInitialData(db, { isLocalDefault = false } = {}) {
     }
   }
 
-  const seqRow = await db.get('SELECT COUNT(*) AS cnt FROM invoice_sequence');
-  if (Number(seqRow?.cnt || 0) === 0) {
+  if (Number(counts?.seq_cnt || 0) === 0) {
     await db.run('INSERT INTO invoice_sequence (id, last_number) VALUES (1, 54)');
   }
 
-  const userRow = await db.get('SELECT COUNT(*) AS cnt FROM users');
-  if (Number(userRow?.cnt || 0) === 0) {
+  if (Number(counts?.users_cnt || 0) === 0) {
     const hash = bcrypt.hashSync('Amnik@2026', 10);
     await db.run('INSERT INTO users (email, name, password_hash, created_at) VALUES (?, ?, ?, ?)', [
       'admin@digitalamnik.com',
@@ -504,8 +509,7 @@ async function seedInitialData(db, { isLocalDefault = false } = {}) {
     ]);
   }
 
-  const monthRow = await db.get('SELECT COUNT(*) AS cnt FROM billing_months');
-  if (Number(monthRow?.cnt || 0) === 0) {
+  if (Number(counts?.months_cnt || 0) === 0) {
     await db.run('INSERT INTO billing_months (month_key, label, year, month, created_at) VALUES (?, ?, ?, ?, ?)', [
       '2026-12',
       'December 2026',
@@ -580,11 +584,18 @@ async function initDatabase(options = {}) {
       }
 
       const adapter = createPgAdapter(pool);
-      await adapter.exec(SCHEMA_POSTGRES);
-      await adapter.exec("ALTER TABLE settings ADD COLUMN IF NOT EXISTS logo_data TEXT NOT NULL DEFAULT ''");
-      await adapter.exec("ALTER TABLE settings ADD COLUMN IF NOT EXISTS signature_data TEXT NOT NULL DEFAULT ''");
-      await adapter.exec("ALTER TABLE settings ADD COLUMN IF NOT EXISTS invoice_prefix TEXT NOT NULL DEFAULT 'DA\\26-27\\'");
-      await adapter.exec('ALTER TABLE clients ADD COLUMN IF NOT EXISTS billing_cycle_day INTEGER NOT NULL DEFAULT 1');
+      const alreadyInitialized = await adapter.get(
+        "SELECT to_regclass('public.settings') IS NOT NULL AS ready"
+      );
+      if (!alreadyInitialized?.ready) {
+        await adapter.exec(`
+          ${SCHEMA_POSTGRES}
+          ALTER TABLE settings ADD COLUMN IF NOT EXISTS logo_data TEXT NOT NULL DEFAULT '';
+          ALTER TABLE settings ADD COLUMN IF NOT EXISTS signature_data TEXT NOT NULL DEFAULT '';
+          ALTER TABLE settings ADD COLUMN IF NOT EXISTS invoice_prefix TEXT NOT NULL DEFAULT 'DA\\26-27\\';
+          ALTER TABLE clients ADD COLUMN IF NOT EXISTS billing_cycle_day INTEGER NOT NULL DEFAULT 1;
+        `);
+      }
       await seedInitialData(adapter, { isLocalDefault: false });
       dbAdapter = adapter;
       return adapter;

@@ -21,17 +21,17 @@ export default function DashboardPage({ settings, onNavigateToMonth }) {
   const symbol = settings?.currency_symbol || '₹';
 
   useEffect(() => {
+    apiRequest('/api/months').then((mRes) => setMonths(mRes.months || [])).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     loadDashboard(selectedMonthId);
   }, [selectedMonthId]);
 
   async function loadDashboard(monthId) {
     setLoading(true);
     try {
-      const [mRes, dRes] = await Promise.all([
-        apiRequest('/api/months'),
-        apiRequest(`/api/dashboard${monthId ? `?month_id=${monthId}` : ''}`),
-      ]);
-      setMonths(mRes.months || []);
+      const dRes = await apiRequest(`/api/dashboard${monthId ? `?month_id=${monthId}` : ''}`);
       setData(dRes);
       if (!monthId && dRes.selected_month_id) {
         setSelectedMonthId(String(dRes.selected_month_id));

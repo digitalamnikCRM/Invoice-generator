@@ -155,7 +155,6 @@ async function syncClientToOpenMonths(tx, client, { updateExistingDrafts = false
       synced += 1;
     } else if (
       updateExistingDrafts &&
-      (existingInv.invoice_number === null || existingInv.invoice_number === undefined) &&
       Number(existingInv.amount_paid_paise || 0) === 0
     ) {
       await tx.run(

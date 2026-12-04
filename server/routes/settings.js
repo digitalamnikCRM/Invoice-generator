@@ -16,11 +16,22 @@ const uploadImage = multer({
   },
 });
 
+const SETTINGS_PUBLIC_COLS = `
+  id, business_name, business_type, business_address, business_email, business_phone,
+  business_website, business_gstin, logo_path, signature_path, authorized_signatory,
+  currency_code, currency_symbol, invoice_prefix, invoice_start_number, gst_enabled,
+  default_gst_percent, default_grace_period, bank_account_name, bank_account_number,
+  bank_ifsc, bank_name, bank_branch, upi_id, payment_terms, invoice_footer,
+  invoice_theme_color, updated_at,
+  (logo_data <> '' OR logo_path <> '') AS has_logo,
+  (signature_data <> '' OR signature_path <> '') AS has_signature
+`;
+
 function serializeSettings(row, seqRow) {
   const version = encodeURIComponent(row.updated_at || '');
-  const hasLogo = Boolean(row.logo_data || row.logo_path);
-  const hasSignature = Boolean(row.signature_data || row.signature_path);
-  const { logo_data, signature_data, ...safeRow } = row;
+  const hasLogo = Boolean(row.has_logo || row.logo_data || row.logo_path);
+  const hasSignature = Boolean(row.has_signature || row.signature_data || row.signature_path);
+  const { logo_data, signature_data, has_logo, has_signature, ...safeRow } = row;
   return {
     ...safeRow,
     gst_enabled: Boolean(row.gst_enabled),
@@ -28,6 +39,14 @@ function serializeSettings(row, seqRow) {
     signature_url: hasSignature ? `/api/settings/asset/signature?v=${version}` : '',
     last_invoice_number: seqRow?.last_number ?? 54,
   };
+}
+
+async function getPublicSettings(db) {
+  const [settings, seq] = await Promise.all([
+    db.get(`SELECT ${SETTINGS_PUBLIC_COLS} FROM settings WHERE id = 1`),
+    db.get('SELECT last_number FROM invoice_sequence WHERE id = 1'),
+  ]);
+  return serializeSettings(settings, seq);
 }
 
 function parseDataUri(dataUri) {
@@ -43,9 +62,7 @@ router.get(
   '/',
   asyncHandler(async (_req, res) => {
     const db = getDb();
-    const settings = await db.get('SELECT * FROM settings WHERE id = 1');
-    const seq = await db.get('SELECT last_number FROM invoice_sequence WHERE id = 1');
-    return res.json({ settings: serializeSettings(settings, seq) });
+    return res.json({ settings: await getPublicSettings(db) });
   })
 );
 
@@ -376,3 +393,4 @@ router.post(
 );
 
 module.exports = router;
+module.exports.getPublicSettings = getPublicSettings;

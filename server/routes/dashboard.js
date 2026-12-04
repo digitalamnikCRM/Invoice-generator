@@ -14,13 +14,17 @@ router.get(
       ? String(ref_date)
       : getTodayDateStr();
 
-    const months = await db.all('SELECT * FROM billing_months ORDER BY year ASC, month ASC');
-    let selectedMonthId = month_id;
+    const monthsPromise = db.all('SELECT * FROM billing_months ORDER BY year ASC, month ASC');
 
-    if (!selectedMonthId && months.length > 0) {
-      const currentKey = referenceDate.slice(0, 7);
-      const match = months.find((m) => m.month_key === currentKey);
-      selectedMonthId = match ? String(match.id) : String(months[0].id);
+    let selectedMonthId = month_id;
+    let months = [];
+    if (!selectedMonthId) {
+      months = await monthsPromise;
+      if (months.length > 0) {
+        const currentKey = referenceDate.slice(0, 7);
+        const match = months.find((m) => m.month_key === currentKey);
+        selectedMonthId = match ? String(match.id) : String(months[0].id);
+      }
     }
 
     let sql = `
@@ -35,7 +39,7 @@ router.get(
       params.push(Number(selectedMonthId));
     }
 
-    const rows = await db.all(sql, params);
+    const [rows] = await Promise.all([db.all(sql, params), monthsPromise]);
     const invoices = rows.map((r) => enrichInvoice(r, referenceDate));
 
     let totalInvoicedPaise = 0;

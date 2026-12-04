@@ -26,8 +26,12 @@ router.get(
   '/',
   asyncHandler(async (_req, res) => {
     const db = getDb();
-    const months = await db.all('SELECT * FROM billing_months ORDER BY year ASC, month ASC');
-    const invRows = await db.all('SELECT * FROM invoices');
+    const [months, invRows] = await Promise.all([
+      db.all('SELECT * FROM billing_months ORDER BY year ASC, month ASC'),
+      db.all(
+        'SELECT month_id, invoice_number, total_amount_paise, amount_paid_paise, due_date, grace_period, actual_payment_date FROM invoices'
+      ),
+    ]);
 
     const summaryByMonth = new Map();
     for (const m of months) {

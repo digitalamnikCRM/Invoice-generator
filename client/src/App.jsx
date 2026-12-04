@@ -33,9 +33,10 @@ export default function App() {
       return;
     }
     try {
-      const me = await apiRequest('/api/auth/me');
-      setUser(me.user);
-      await loadShellData();
+      const boot = await apiRequest('/api/auth/bootstrap');
+      setUser(boot.user);
+      setSettings(boot.settings);
+      setReminderCount(boot.reminder_count || 0);
     } catch {
       setToken('');
       setUser(null);
@@ -44,14 +45,11 @@ export default function App() {
     }
   }
 
-  async function loadShellData() {
+  async function loadBootstrap() {
     try {
-      const [sRes, rRes] = await Promise.all([
-        apiRequest('/api/settings'),
-        apiRequest('/api/reminders'),
-      ]);
-      setSettings(sRes.settings);
-      setReminderCount((rRes.counts?.overdue || 0) + (rRes.counts?.due_today || 0));
+      const boot = await apiRequest('/api/auth/bootstrap');
+      setSettings(boot.settings);
+      setReminderCount(boot.reminder_count || 0);
     } catch {
       // ignore
     }
@@ -59,7 +57,7 @@ export default function App() {
 
   function handleLoggedIn(loggedInUser) {
     setUser(loggedInUser);
-    loadShellData();
+    loadBootstrap();
   }
 
   function handleLogout() {
@@ -82,10 +80,7 @@ export default function App() {
   return (
     <Layout
       activePage={activePage}
-      onNavigate={(page) => {
-        setActivePage(page);
-        loadShellData();
-      }}
+      onNavigate={(page) => setActivePage(page)}
       user={user}
       settings={settings}
       reminderCount={reminderCount}
