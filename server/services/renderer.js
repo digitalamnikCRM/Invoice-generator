@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const path = require('node:path');
 const puppeteer = require('puppeteer-core');
 
 const BROWSER_CANDIDATES = [
@@ -25,17 +26,26 @@ function findLocalBrowserExecutable() {
   return null;
 }
 
+async function launchServerlessChromium() {
+  const mod = await import('@sparticuz/chromium');
+  const chromium = mod.default;
+  chromium.setGraphicsMode = false;
+
+  const binDir = path.join(__dirname, '..', 'node_modules', '@sparticuz', 'chromium', 'bin');
+  const executablePath = fs.existsSync(binDir)
+    ? await chromium.executablePath(binDir)
+    : await chromium.executablePath();
+
+  return puppeteer.launch({
+    args: puppeteer.defaultArgs({ args: chromium.args, headless: 'shell' }),
+    executablePath,
+    headless: 'shell',
+  });
+}
+
 async function launchBrowser() {
   if (isServerlessEnv()) {
-    const chromium = require('@sparticuz/chromium');
-    chromium.setGraphicsMode = false;
-    const executablePath = await chromium.executablePath();
-    return puppeteer.launch({
-      args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
-      defaultViewport: chromium.defaultViewport,
-      executablePath,
-      headless: chromium.headless,
-    });
+    return launchServerlessChromium();
   }
 
   const localPath = findLocalBrowserExecutable();
@@ -47,16 +57,7 @@ async function launchBrowser() {
     });
   }
 
-  // Fallback to @sparticuz/chromium on Linux containers without system Chrome
-  const chromium = require('@sparticuz/chromium');
-  chromium.setGraphicsMode = false;
-  const executablePath = await chromium.executablePath();
-  return puppeteer.launch({
-    args: [...chromium.args, '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
-    defaultViewport: chromium.defaultViewport,
-    executablePath,
-    headless: chromium.headless,
-  });
+  return launchServerlessChromium();
 }
 
 async function getBrowser() {
