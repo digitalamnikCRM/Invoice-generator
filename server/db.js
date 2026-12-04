@@ -246,6 +246,7 @@ const SCHEMA_SQLITE = `
     email TEXT NOT NULL DEFAULT '',
     phone TEXT NOT NULL DEFAULT '',
     monthly_retainer_paise INTEGER NOT NULL DEFAULT 0,
+    billing_cycle_day INTEGER NOT NULL DEFAULT 1,
     payment_due_day INTEGER NOT NULL DEFAULT 1,
     grace_period INTEGER NOT NULL DEFAULT 3,
     service_description TEXT NOT NULL DEFAULT '360° Digital Marketing Retainer',
@@ -367,6 +368,7 @@ const SCHEMA_POSTGRES = `
     email TEXT NOT NULL DEFAULT '',
     phone TEXT NOT NULL DEFAULT '',
     monthly_retainer_paise BIGINT NOT NULL DEFAULT 0,
+    billing_cycle_day INTEGER NOT NULL DEFAULT 1,
     payment_due_day INTEGER NOT NULL DEFAULT 1,
     grace_period INTEGER NOT NULL DEFAULT 3,
     service_description TEXT NOT NULL DEFAULT '360° Digital Marketing Retainer',
@@ -582,6 +584,7 @@ async function initDatabase(options = {}) {
       await adapter.exec("ALTER TABLE settings ADD COLUMN IF NOT EXISTS logo_data TEXT NOT NULL DEFAULT ''");
       await adapter.exec("ALTER TABLE settings ADD COLUMN IF NOT EXISTS signature_data TEXT NOT NULL DEFAULT ''");
       await adapter.exec("ALTER TABLE settings ADD COLUMN IF NOT EXISTS invoice_prefix TEXT NOT NULL DEFAULT 'DA\\26-27\\'");
+      await adapter.exec('ALTER TABLE clients ADD COLUMN IF NOT EXISTS billing_cycle_day INTEGER NOT NULL DEFAULT 1');
       await seedInitialData(adapter, { isLocalDefault: false });
       dbAdapter = adapter;
       return adapter;
@@ -609,6 +612,10 @@ async function initDatabase(options = {}) {
     }
     if (!cols.includes('signature_data')) {
       rawDb.exec("ALTER TABLE settings ADD COLUMN signature_data TEXT NOT NULL DEFAULT ''");
+    }
+    const clientCols = rawDb.prepare('PRAGMA table_info(clients)').all().map((c) => c.name);
+    if (!clientCols.includes('billing_cycle_day')) {
+      rawDb.exec('ALTER TABLE clients ADD COLUMN billing_cycle_day INTEGER NOT NULL DEFAULT 1');
     }
 
     const adapter = createSqliteAdapter(rawDb);

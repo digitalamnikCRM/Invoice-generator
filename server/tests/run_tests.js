@@ -99,9 +99,15 @@ async function runTests() {
     assert.equal(settingsBefore.data.settings.invoice_start_number, 55);
     assert.equal(settingsBefore.data.settings.last_invoice_number, 54);
 
-    // 4. Carry forward active clients into December 2026 and bulk-generate -> 55..66
+    // 4. Active clients automatically sync to December 2026 without invoice numbers; bulk-generate -> 55..66
+    const preGenDec = await request(baseUrl, 'GET', `/api/invoices?month_id=${decMonth.id}`, { token });
+    assert.equal(preGenDec.data.invoices.length, 12, 'Active clients must auto-sync to December 2026');
+    assert.ok(preGenDec.data.invoices.every((i) => i.invoice_number === null), 'Drafts must not have numbers yet');
+    const c15 = preGenDec.data.invoices.find((i) => i.due_date === '2026-12-15');
+    assert.ok(c15 && c15.invoice_date === '2026-12-15', '15-15 billing cycle client must have 15th invoice_date');
+
     const syncDec = await request(baseUrl, 'POST', `/api/months/${decMonth.id}/sync-clients`, { token });
-    assert.equal(syncDec.data.added, 12);
+    assert.equal(syncDec.data.added, 0, 'Re-syncing must not duplicate existing month drafts');
 
     const genDec = await request(baseUrl, 'POST', '/api/invoices/bulk-generate', {
       token,
@@ -249,7 +255,49 @@ async function runTests() {
     assert.equal(logoRes.status, 200);
     assert.ok(logoRes.headers['content-type'].startsWith('image/'));
 
-    console.log('ALL 13 END-TO-END TESTS PASSED SUCCESSFULLY!');
+    // 13. Flexible Excel import + deduplication + auto-sync to open months
+    const XLSX = require('xlsx');
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet([
+      {
+        'Company Name': 'Excel Test Brand',
+        Amount: '₹9,500/-',
+        'Billing Cycle': '15-15',
+        Phone: '9988776655',
+      },
+    ]);
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    const xlsxBuf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+    const fd1 = new FormData();
+    fd1.append('file', new Blob([xlsxBuf]), 'clients.xlsx');
+    const imp1 = await fetch(`${baseUrl}/api/clients/import`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd1,
+    }).then((r) => r.json());
+    assert.equal(imp1.imported, 1, 'First Excel upload should import 1 client');
+    assert.equal(imp1.skipped, 0);
+
+    const fd2 = new FormData();
+    fd2.append('file', new Blob([xlsxBuf]), 'clients.xlsx');
+    const imp2 = await fetch(`${baseUrl}/api/clients/import`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd2,
+    }).then((r) => r.json());
+    assert.equal(imp2.imported, 0, 'Re-uploading same Excel must NOT duplicate client');
+    assert.equal(imp2.updated, 1, 'Re-uploading same Excel should update existing client');
+
+    const decAfterImport = await request(baseUrl, 'GET', `/api/invoices?month_id=${decMonth.id}&client_name=Excel`, {
+      token,
+    });
+    assert.equal(decAfterImport.data.invoices.length, 1);
+    assert.equal(decAfterImport.data.invoices[0].total_amount, 9500);
+    assert.equal(decAfterImport.data.invoices[0].invoice_date, '2026-12-15');
+    assert.equal(decAfterImport.data.invoices[0].due_date, '2026-12-15');
+
+    console.log('ALL 14 END-TO-END TESTS PASSED SUCCESSFULLY!');
   } finally {
     await closeBrowser().catch(() => {});
     await new Promise((r) => server.close(r));

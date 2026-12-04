@@ -166,12 +166,15 @@ router.post(
           : Number(settings.default_gst_percent || 0);
 
       const totals = calculateInvoiceTotals({ quantity, ratePaise, applyGst, gstPercent });
-      const defaultDate = `${monthRow.year}-${String(monthRow.month).padStart(2, '0')}-01`;
+      const cycleDay = client?.billing_cycle_day || client?.payment_due_day || 1;
+      const dueDay = client?.payment_due_day || cycleDay || 1;
+      const maxDay = new Date(monthRow.year, monthRow.month, 0).getDate();
+      const defaultDate = `${monthRow.year}-${String(monthRow.month).padStart(2, '0')}-${String(
+        Math.min(cycleDay, maxDay)
+      ).padStart(2, '0')}`;
       const invoiceDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.invoice_date || ''))
         ? body.invoice_date
         : defaultDate;
-      const dueDay = client?.payment_due_day || 1;
-      const maxDay = new Date(monthRow.year, monthRow.month, 0).getDate();
       const defaultDue = `${monthRow.year}-${String(monthRow.month).padStart(2, '0')}-${String(
         Math.min(dueDay, maxDay)
       ).padStart(2, '0')}`;

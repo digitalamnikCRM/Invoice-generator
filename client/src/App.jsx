@@ -103,7 +103,9 @@ export default function App() {
       {activePage === 'invoices' && (
         <InvoicesPage settings={settings} initialMonthId={selectedMonthForNav} />
       )}
-      {activePage === 'clients' && <ClientsPage settings={settings} />}
+      {activePage === 'clients' && (
+        <ClientsPage settings={settings} onNavigateToInvoices={() => setActivePage('invoices')} />
+      )}
       {activePage === 'reminders' && <RemindersPage settings={settings} />}
       {activePage === 'reports' && <ReportsPage settings={settings} />}
       {activePage === 'settings' && (

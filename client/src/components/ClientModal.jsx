@@ -10,9 +10,10 @@ const EMPTY_CLIENT = {
   email: '',
   phone: '',
   monthly_retainer: '',
+  billing_cycle_day: 1,
   payment_due_day: 1,
   grace_period: 3,
-  service_description: '360° Digital Marketing Retainer',
+  service_description: 'Social media marketing',
   apply_gst: false,
   status: 'Active',
 };
@@ -35,9 +36,10 @@ export default function ClientModal({ open, client, settings, onClose, onSaved }
         email: client.email || '',
         phone: client.phone || '',
         monthly_retainer: client.monthly_retainer ?? 0,
+        billing_cycle_day: client.billing_cycle_day ?? client.payment_due_day ?? 1,
         payment_due_day: client.payment_due_day ?? 1,
         grace_period: client.grace_period ?? settings?.default_grace_period ?? 3,
-        service_description: client.service_description || '360° Digital Marketing Retainer',
+        service_description: client.service_description || 'Social media marketing',
         apply_gst: Boolean(client.apply_gst),
         status: client.status || 'Active',
       });
@@ -163,7 +165,7 @@ export default function ClientModal({ open, client, settings, onClose, onSaved }
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Monthly Retainer ({symbol}) *
@@ -179,6 +181,31 @@ export default function ClientModal({ open, client, settings, onClose, onSaved }
               />
             </div>
             <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Billing Cycle (Month)</label>
+              <select
+                value={
+                  form.billing_cycle_day === 1
+                    ? '1'
+                    : form.billing_cycle_day === 15
+                    ? '15'
+                    : 'custom'
+                }
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === '1') {
+                    setForm({ ...form, billing_cycle_day: 1, payment_due_day: 1 });
+                  } else if (v === '15') {
+                    setForm({ ...form, billing_cycle_day: 15, payment_due_day: 15 });
+                  }
+                }}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              >
+                <option value="1">1st to 1st (1–1)</option>
+                <option value="15">15th to 15th (15–15)</option>
+                <option value="custom">Custom Day ({form.billing_cycle_day})</option>
+              </select>
+            </div>
+            <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Due Day (1–31)</label>
               <input
                 type="number"
@@ -186,7 +213,10 @@ export default function ClientModal({ open, client, settings, onClose, onSaved }
                 max="31"
                 required
                 value={form.payment_due_day}
-                onChange={(e) => setForm({ ...form, payment_due_day: Number(e.target.value) })}
+                onChange={(e) => {
+                  const day = Number(e.target.value);
+                  setForm({ ...form, payment_due_day: day, billing_cycle_day: day });
+                }}
                 className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
               />
             </div>

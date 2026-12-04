@@ -606,9 +606,10 @@ export default function InvoicesPage({ settings, initialMonthId }) {
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="text-slate-600 space-y-0.5">
                           <div>
-                            Due: <strong className="text-slate-800">{formatDate(inv.due_date)}</strong> • Grace:{' '}
-                            {inv.grace_period}d
+                            Inv: <span className="text-slate-700">{formatDate(inv.invoice_date)}</span> • Due:{' '}
+                            <strong className="text-slate-800">{formatDate(inv.due_date)}</strong>
                           </div>
+                          <div className="text-[11px] text-slate-500">Grace: {inv.grace_period}d</div>
                           {inv.actual_payment_date && (
                             <div className="text-[11px] text-emerald-700 font-medium">
                               Paid: {formatDate(inv.actual_payment_date)}
@@ -756,6 +757,9 @@ export default function InvoicesPage({ settings, initialMonthId }) {
                           <div className="text-slate-500 mt-0.5 line-clamp-1">{inv.service_description}</div>
                         </td>
                         <td className="py-3.5 px-3 align-top whitespace-nowrap text-slate-600 space-y-0.5">
+                          <div>
+                            <span className="text-slate-400">Inv:</span> {formatDate(inv.invoice_date)}
+                          </div>
                           <div>
                             <span className="text-slate-400">Due:</span>{' '}
                             <strong className="text-slate-800">{formatDate(inv.due_date)}</strong>
