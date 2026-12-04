@@ -3,7 +3,7 @@ import { Lock, Mail, ArrowRight } from 'lucide-react';
 import { apiRequest, setToken } from '../api/client';
 
 export default function LoginPage({ onLogin }) {
-  const [email, setEmail] = useState('admin@digitalamnik.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -62,6 +62,7 @@ export default function LoginPage({ onLogin }) {
               <input
                 type="email"
                 required
+                placeholder="Enter your email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
@@ -92,12 +93,6 @@ export default function LoginPage({ onLogin }) {
             {loading ? 'Signing in...' : 'Sign In'}
             <ArrowRight className="h-4 w-4" />
           </button>
-
-          <div className="p-3 rounded-lg bg-blue-50 border border-blue-100 text-[11px] text-blue-800">
-            <strong>Default Login:</strong> <code>admin@digitalamnik.com</code> / <code>Amnik@2026</code>
-            <br />
-            You can change your password anytime under Settings.
-          </div>
         </form>
       </div>
     </div>
