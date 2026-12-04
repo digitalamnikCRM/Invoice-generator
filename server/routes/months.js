@@ -2,6 +2,7 @@ const express = require('express');
 const { getDb } = require('../db');
 const { enrichInvoice } = require('../services/statusEngine');
 const { carryForwardActiveClientsToMonth } = require('../services/monthSync');
+const { allocateNextNumberInTx } = require('../services/invoiceNumber');
 const asyncHandler = require('../utils/asyncHandler');
 
 const router = express.Router();
@@ -84,6 +85,7 @@ router.post(
       return res.status(409).json({ error: `Month ${label} already exists` });
     }
 
+    const autoGenerate = Boolean(req.body?.auto_generate);
     const result = await db.transaction(async (tx) => {
       const now = new Date().toISOString();
       const info = await tx.run(
@@ -92,7 +94,26 @@ router.post(
       );
       const createdMonth = await tx.get('SELECT * FROM billing_months WHERE id = ?', [info.lastInsertRowid]);
       const carriedCount = await carryForwardActiveClientsToMonth(tx, createdMonth);
-      return { month: createdMonth, carriedCount };
+
+      let generatedCount = 0;
+      if (autoGenerate && carriedCount > 0) {
+        const drafts = await tx.all(
+          'SELECT id FROM invoices WHERE month_id = ? AND invoice_number IS NULL ORDER BY id ASC',
+          [createdMonth.id]
+        );
+        for (const d of drafts) {
+          const nextNum = await allocateNextNumberInTx(tx);
+          await tx.run('UPDATE invoices SET invoice_number = ?, generated_at = ?, updated_at = ? WHERE id = ?', [
+            nextNum,
+            now,
+            now,
+            d.id,
+          ]);
+          generatedCount += 1;
+        }
+      }
+
+      return { month: createdMonth, carriedCount, generatedCount };
     });
 
     return res.status(201).json(result);

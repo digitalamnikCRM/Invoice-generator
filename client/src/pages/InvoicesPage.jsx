@@ -72,6 +72,7 @@ export default function InvoicesPage({ settings, initialMonthId }) {
   const [newMonthOpen, setNewMonthOpen] = useState(false);
   const [newMonthYear, setNewMonthYear] = useState(2027);
   const [newMonthNum, setNewMonthNum] = useState(3);
+  const [newMonthAutoGen, setNewMonthAutoGen] = useState(true);
   const [invoiceModalState, setInvoiceModalState] = useState({ open: false, invoice: null });
   const [paymentModalInvoice, setPaymentModalInvoice] = useState(null);
   const [previewInvoice, setPreviewInvoice] = useState(null);
@@ -165,13 +166,15 @@ export default function InvoicesPage({ settings, initialMonthId }) {
     try {
       const res = await apiRequest('/api/months', {
         method: 'POST',
-        body: { year: Number(newMonthYear), month: Number(newMonthNum) },
+        body: { year: Number(newMonthYear), month: Number(newMonthNum), auto_generate: newMonthAutoGen },
       });
       setNewMonthOpen(false);
       await loadInitial();
       setActiveMonthId(String(res.month.id));
       showToast(
-        `${res.month.label} created with ${res.carriedCount} active client${res.carriedCount === 1 ? '' : 's'} carried forward.`
+        `${res.month.label} created with ${res.carriedCount} active client${res.carriedCount === 1 ? '' : 's'}${
+          res.generatedCount ? ` & ${res.generatedCount} sequential invoices generated` : ''
+        }.`
       );
     } catch (err) {
       showToast(err.message, 'error');
@@ -526,6 +529,33 @@ export default function InvoicesPage({ settings, initialMonthId }) {
           </div>
         </div>
       </div>
+
+      {/* Ungenerated drafts prompt banner */}
+      {!loading && invoices.some((i) => !i.invoice_number) && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="text-xs text-blue-900">
+            <strong>{invoices.filter((i) => !i.invoice_number).length} client(s)</strong> in this view do not have
+            sequential invoice numbers yet (continues automatically from{' '}
+            <strong>
+              {settings?.invoice_prefix ?? 'DA\\26-27\\'}
+              {Math.max(
+                Number(settings?.last_invoice_number || 0) + 1,
+                Number(settings?.invoice_start_number || 61)
+              )}
+            </strong>
+            ).
+          </div>
+          <button
+            type="button"
+            onClick={handleBulkGenerate}
+            disabled={Boolean(busyMessage)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+          >
+            <Hash className="h-3.5 w-3.5" />
+            Generate Numbers Now
+          </button>
+        </div>
+      )}
 
       {/* Invoices List: Mobile Cards + Desktop Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -901,6 +931,15 @@ export default function InvoicesPage({ settings, initialMonthId }) {
                   />
                 </div>
               </div>
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newMonthAutoGen}
+                  onChange={(e) => setNewMonthAutoGen(e.target.checked)}
+                  className="rounded border-slate-300"
+                />
+                Automatically assign sequential invoice numbers (continues from last month)
+              </label>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"

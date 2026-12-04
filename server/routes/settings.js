@@ -64,45 +64,51 @@ router.put(
       const defaultGst = Math.max(0, Math.min(100, Number(b.default_gst_percent ?? current.default_gst_percent)));
       const defaultGrace = Math.max(0, Math.min(90, Number(b.default_grace_period ?? current.default_grace_period)));
 
-      await db.run(
-        `UPDATE settings SET
-          business_name = ?, business_type = ?, business_address = ?, business_email = ?,
-          business_phone = ?, business_website = ?, business_gstin = ?, authorized_signatory = ?,
-          currency_code = ?, currency_symbol = ?, invoice_prefix = ?, invoice_start_number = ?, gst_enabled = ?,
-          default_gst_percent = ?, default_grace_period = ?,
-          bank_account_name = ?, bank_account_number = ?, bank_ifsc = ?, bank_name = ?, bank_branch = ?,
-          upi_id = ?, payment_terms = ?, invoice_footer = ?, invoice_theme_color = ?, updated_at = ?
-        WHERE id = 1`,
-        [
-          String(b.business_name ?? current.business_name).trim() || 'Digital Amnik',
-          String(b.business_type ?? current.business_type).trim(),
-          String(b.business_address ?? current.business_address).trim(),
-          String(b.business_email ?? current.business_email).trim(),
-          String(b.business_phone ?? current.business_phone).trim(),
-          String(b.business_website ?? current.business_website).trim(),
-          String(b.business_gstin ?? current.business_gstin).trim().toUpperCase(),
-          String(b.authorized_signatory ?? current.authorized_signatory).trim(),
-          String(b.currency_code ?? current.currency_code).trim() || 'INR',
-          String(b.currency_symbol ?? current.currency_symbol).trim() || '₹',
-          String(b.invoice_prefix ?? current.invoice_prefix ?? 'DA\\26-27\\').trim(),
-          startNum,
-          b.gst_enabled !== undefined ? (b.gst_enabled ? 1 : 0) : current.gst_enabled,
-          defaultGst,
-          Math.round(defaultGrace),
-          String(b.bank_account_name ?? current.bank_account_name).trim(),
-          String(b.bank_account_number ?? current.bank_account_number).trim(),
-          String(b.bank_ifsc ?? current.bank_ifsc).trim().toUpperCase(),
-          String(b.bank_name ?? current.bank_name).trim(),
-          String(b.bank_branch ?? current.bank_branch).trim(),
-          String(b.upi_id ?? current.upi_id).trim(),
-          String(b.payment_terms ?? current.payment_terms).trim(),
-          String(b.invoice_footer ?? current.invoice_footer).trim(),
-          /^#[0-9A-Fa-f]{6}$/.test(String(b.invoice_theme_color || ''))
-            ? b.invoice_theme_color
-            : current.invoice_theme_color,
-          new Date().toISOString(),
-        ]
-      );
+      await db.transaction(async (tx) => {
+        await tx.run(
+          `UPDATE settings SET
+            business_name = ?, business_type = ?, business_address = ?, business_email = ?,
+            business_phone = ?, business_website = ?, business_gstin = ?, authorized_signatory = ?,
+            currency_code = ?, currency_symbol = ?, invoice_prefix = ?, invoice_start_number = ?, gst_enabled = ?,
+            default_gst_percent = ?, default_grace_period = ?,
+            bank_account_name = ?, bank_account_number = ?, bank_ifsc = ?, bank_name = ?, bank_branch = ?,
+            upi_id = ?, payment_terms = ?, invoice_footer = ?, invoice_theme_color = ?, updated_at = ?
+          WHERE id = 1`,
+          [
+            String(b.business_name ?? current.business_name).trim() || 'Digital Amnik',
+            String(b.business_type ?? current.business_type).trim(),
+            String(b.business_address ?? current.business_address).trim(),
+            String(b.business_email ?? current.business_email).trim(),
+            String(b.business_phone ?? current.business_phone).trim(),
+            String(b.business_website ?? current.business_website).trim(),
+            String(b.business_gstin ?? current.business_gstin).trim().toUpperCase(),
+            String(b.authorized_signatory ?? current.authorized_signatory).trim(),
+            String(b.currency_code ?? current.currency_code).trim() || 'INR',
+            String(b.currency_symbol ?? current.currency_symbol).trim() || '₹',
+            String(b.invoice_prefix ?? current.invoice_prefix ?? 'DA\\26-27\\').trim(),
+            startNum,
+            b.gst_enabled !== undefined ? (b.gst_enabled ? 1 : 0) : current.gst_enabled,
+            defaultGst,
+            Math.round(defaultGrace),
+            String(b.bank_account_name ?? current.bank_account_name).trim(),
+            String(b.bank_account_number ?? current.bank_account_number).trim(),
+            String(b.bank_ifsc ?? current.bank_ifsc).trim().toUpperCase(),
+            String(b.bank_name ?? current.bank_name).trim(),
+            String(b.bank_branch ?? current.bank_branch).trim(),
+            String(b.upi_id ?? current.upi_id).trim(),
+            String(b.payment_terms ?? current.payment_terms).trim(),
+            String(b.invoice_footer ?? current.invoice_footer).trim(),
+            /^#[0-9A-Fa-f]{6}$/.test(String(b.invoice_theme_color || ''))
+              ? b.invoice_theme_color
+              : current.invoice_theme_color,
+            new Date().toISOString(),
+          ]
+        );
+
+        const maxRow = await tx.get('SELECT COALESCE(MAX(invoice_number), 0) AS max_num FROM invoices');
+        const nextFloor = Math.max(Number(maxRow?.max_num || 0), startNum - 1);
+        await tx.run('UPDATE invoice_sequence SET last_number = ? WHERE id = 1', [nextFloor]);
+      });
 
       const updated = await db.get('SELECT * FROM settings WHERE id = 1');
       const seq = await db.get('SELECT last_number FROM invoice_sequence WHERE id = 1');
