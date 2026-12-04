@@ -109,12 +109,7 @@ function renderInvoiceHtml(invoice, settings) {
   const hasUpi = Boolean(settings.upi_id);
 
   const clientPrimary = invoice.company_name || invoice.client_name;
-  const clientSecondary =
-    invoice.company_name &&
-    invoice.client_name &&
-    invoice.company_name.trim().toLowerCase() !== invoice.client_name.trim().toLowerCase()
-      ? `Attn: ${invoice.client_name}`
-      : '';
+  const clientSecondary = '';
 
   const monthShort = getShortMonth(invoice);
   const qtyDisplay = Number(invoice.quantity ?? 1);
@@ -177,23 +172,17 @@ function renderInvoiceHtml(invoice, settings) {
     height: 147px;
     background: ${theme};
     clip-path: polygon(68px 0, 100% 0, 100% 100%, 0 100%);
-    padding: 12px 46px 16px 82px;
+    padding: 18px 46px 18px 82px;
     color: #ffffff;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
   }
   .header-meta {
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
-    line-height: 1.5;
+    line-height: 1.55;
     letter-spacing: 0.01em;
-  }
-  .header-meta .due-sub {
-    font-size: 11.5px;
-    font-weight: 500;
-    opacity: 0.9;
-    margin-top: 2px;
   }
   .invoice-to-heading {
     font-size: 27px;
@@ -460,7 +449,6 @@ function renderInvoiceHtml(invoice, settings) {
           <div class="header-meta">
             <div>Invoice Date : ${escapeHtml(formatDDMMYYYY(invoice.invoice_date))}</div>
             <div>Invoice No: ${escapeHtml(invNumberLabel)}</div>
-            <div class="due-sub">Due Date : ${escapeHtml(formatDDMMYYYY(invoice.due_date))}</div>
           </div>
           <div class="invoice-to-heading">INVOICE TO:</div>
         </div>
@@ -557,12 +545,12 @@ function renderInvoiceHtml(invoice, settings) {
             <span>${escapeHtml(formatSlashAmount(invoice.total_amount_paise))}</span>
           </div>
           ${
-            Number(invoice.amount_paid_paise || 0) > 0
+            Number(invoice.amount_paid_paise || 0) > 0 && remainingPaise > 0
               ? `<div class="balance-line" style="color:#15803d;">
                   <span>Amount Paid</span>
                   <span>-${escapeHtml(formatSlashAmount(invoice.amount_paid_paise))}</span>
                 </div>
-                <div class="balance-line" style="color:${remainingPaise > 0 ? '#b91c1c' : '#15803d'};">
+                <div class="balance-line" style="color:#b91c1c;">
                   <span>Balance Due</span>
                   <span>${escapeHtml(formatSlashAmount(remainingPaise))}</span>
                 </div>`
