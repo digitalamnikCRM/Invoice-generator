@@ -8,11 +8,12 @@ import {
   Percent,
   ArrowRight,
   Calendar,
+  Wallet,
 } from 'lucide-react';
 import { apiRequest, formatDate, formatINR } from '../api/client';
 import StatusBadge from '../components/StatusBadge';
 
-export default function DashboardPage({ settings, onNavigateToMonth }) {
+export default function DashboardPage({ settings, onNavigateToMonth, onSwitchToExpenses }) {
   const [months, setMonths] = useState([]);
   const [selectedMonthId, setSelectedMonthId] = useState('');
   const [data, setData] = useState(null);
@@ -93,6 +94,17 @@ export default function DashboardPage({ settings, onNavigateToMonth }) {
             Manage Invoices
             <ArrowRight className="h-4 w-4" />
           </button>
+
+          {onSwitchToExpenses && (
+            <button
+              type="button"
+              onClick={onSwitchToExpenses}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-semibold shadow-sm w-full sm:w-auto"
+            >
+              <Wallet className="h-4 w-4 text-orange-600" />
+              Expenses Dashboard
+            </button>
+          )}
         </div>
       </div>
 

@@ -9,9 +9,13 @@ import {
   LogOut,
   Menu,
   X,
+  Wallet,
+  Layers,
+  TrendingUp,
+  ArrowLeftRight,
 } from 'lucide-react';
 
-const NAV_ITEMS = [
+const INCOME_NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'invoices', label: 'Monthly Invoices', icon: FileText },
   { id: 'clients', label: 'Clients', icon: Users },
@@ -20,12 +24,31 @@ const NAV_ITEMS = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export default function Layout({ activePage, onNavigate, user, settings, reminderCount = 0, onLogout, children }) {
+const EXPENSE_NAV_ITEMS = [
+  { id: 'expense-dashboard', label: 'Expense Dashboard', icon: Wallet },
+  { id: 'expense-list', label: 'Monthly Expenses', icon: FileText },
+  { id: 'expense-categories', label: 'Categories & Vendors', icon: Layers },
+  { id: 'expense-pnl', label: 'Income vs Expense', icon: TrendingUp },
+];
+
+export default function Layout({
+  workspaceMode = 'income',
+  onSwitchWorkspace,
+  activePage,
+  onNavigate,
+  user,
+  settings,
+  reminderCount = 0,
+  onLogout,
+  children,
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navItems = workspaceMode === 'expenses' ? EXPENSE_NAV_ITEMS : INCOME_NAV_ITEMS;
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
-      <div className="px-5 py-5 border-b border-slate-100 flex items-center justify-between">
+      <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           {settings?.logo_url ? (
             <img
@@ -42,7 +65,9 @@ export default function Layout({ activePage, onNavigate, user, settings, reminde
             <div className="font-bold text-slate-900 text-sm truncate">
               {settings?.business_name || 'Digital Amnik'}
             </div>
-            <div className="text-[11px] font-medium text-blue-600 truncate">Invoice Manager</div>
+            <div className="text-[11px] font-medium text-blue-600 truncate">
+              {workspaceMode === 'expenses' ? 'Expense Manager' : 'Invoice Manager'}
+            </div>
           </div>
         </div>
         <button
@@ -54,8 +79,42 @@ export default function Layout({ activePage, onNavigate, user, settings, reminde
         </button>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
+      {/* Mode Switcher: Income vs Expenses */}
+      <div className="px-3 pt-3 pb-2 border-b border-slate-100">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100">
+          <button
+            type="button"
+            onClick={() => {
+              onSwitchWorkspace('income');
+              setMobileOpen(false);
+            }}
+            className={`py-2 px-2.5 rounded-lg text-xs font-semibold transition-all ${
+              workspaceMode === 'income'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Income
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onSwitchWorkspace('expenses');
+              setMobileOpen(false);
+            }}
+            className={`py-2 px-2.5 rounded-lg text-xs font-semibold transition-all ${
+              workspaceMode === 'expenses'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Expenses
+          </button>
+        </div>
+      </div>
+
+      <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
+        {navItems.map((item) => {
           const Icon = item.icon;
           const active = activePage === item.id;
           return (
@@ -151,11 +210,11 @@ export default function Layout({ activePage, onNavigate, user, settings, reminde
           </div>
           <button
             type="button"
-            onClick={onLogout}
-            title="Sign out"
-            className="p-2 -mr-1 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"
+            onClick={() => onSwitchWorkspace(workspaceMode === 'income' ? 'expenses' : 'income')}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900 text-white shrink-0"
           >
-            <LogOut className="h-4 w-4" />
+            <ArrowLeftRight className="h-3 w-3" />
+            {workspaceMode === 'income' ? 'Expenses' : 'Income'}
           </button>
         </header>
 

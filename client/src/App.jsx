@@ -8,10 +8,12 @@ import ClientsPage from './pages/ClientsPage';
 import RemindersPage from './pages/RemindersPage';
 import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
+import ExpensesPage from './pages/ExpensesPage';
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [workspaceMode, setWorkspaceMode] = useState('income');
   const [activePage, setActivePage] = useState('dashboard');
   const [selectedMonthForNav, setSelectedMonthForNav] = useState('');
   const [settings, setSettings] = useState(null);
@@ -65,6 +67,15 @@ export default function App() {
     setUser(null);
   }
 
+  function switchWorkspace(mode) {
+    setWorkspaceMode(mode);
+    if (mode === 'expenses') {
+      setActivePage('expense-dashboard');
+    } else {
+      setActivePage('dashboard');
+    }
+  }
+
   if (checkingAuth) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
@@ -79,6 +90,8 @@ export default function App() {
 
   return (
     <Layout
+      workspaceMode={workspaceMode}
+      onSwitchWorkspace={switchWorkspace}
       activePage={activePage}
       onNavigate={(page) => setActivePage(page)}
       user={user}
@@ -86,30 +99,41 @@ export default function App() {
       reminderCount={reminderCount}
       onLogout={handleLogout}
     >
-      {activePage === 'dashboard' && (
-        <DashboardPage
+      {workspaceMode === 'expenses' ? (
+        <ExpensesPage
+          activeTab={activePage}
           settings={settings}
-          onNavigateToMonth={(monthId) => {
-            if (monthId) setSelectedMonthForNav(String(monthId));
-            setActivePage('invoices');
-          }}
+          onSwitchToIncome={() => switchWorkspace('income')}
         />
-      )}
-      {activePage === 'invoices' && (
-        <InvoicesPage settings={settings} initialMonthId={selectedMonthForNav} />
-      )}
-      {activePage === 'clients' && (
-        <ClientsPage settings={settings} onNavigateToInvoices={() => setActivePage('invoices')} />
-      )}
-      {activePage === 'reminders' && <RemindersPage settings={settings} />}
-      {activePage === 'reports' && <ReportsPage settings={settings} />}
-      {activePage === 'settings' && (
-        <SettingsPage
-          settings={settings}
-          onSettingsUpdated={(s) => setSettings(s)}
-          user={user}
-          onUserUpdated={(u) => setUser(u)}
-        />
+      ) : (
+        <>
+          {activePage === 'dashboard' && (
+            <DashboardPage
+              settings={settings}
+              onNavigateToMonth={(monthId) => {
+                if (monthId) setSelectedMonthForNav(String(monthId));
+                setActivePage('invoices');
+              }}
+              onSwitchToExpenses={() => switchWorkspace('expenses')}
+            />
+          )}
+          {activePage === 'invoices' && (
+            <InvoicesPage settings={settings} initialMonthId={selectedMonthForNav} />
+          )}
+          {activePage === 'clients' && (
+            <ClientsPage settings={settings} onNavigateToInvoices={() => setActivePage('invoices')} />
+          )}
+          {activePage === 'reminders' && <RemindersPage settings={settings} />}
+          {activePage === 'reports' && <ReportsPage settings={settings} />}
+          {activePage === 'settings' && (
+            <SettingsPage
+              settings={settings}
+              onSettingsUpdated={(s) => setSettings(s)}
+              user={user}
+              onUserUpdated={(u) => setUser(u)}
+            />
+          )}
+        </>
       )}
     </Layout>
   );
