@@ -11,6 +11,7 @@ const router = express.Router();
 const VALID_TYPES = new Set(['Fixed', 'Variable']);
 const VALID_MODES = new Set(['Bank Transfer', 'UPI', 'Cash', 'Card', 'Other']);
 const VALID_STATUSES = new Set(['Paid', 'Pending']);
+const CUSTOM_COLORS = ['#0ea5e9', '#ec4899', '#14b8a6', '#8b5cf6', '#eab308', '#64748b'];
 
 function formatExpenseRow(row) {
   if (!row) return null;
@@ -20,6 +21,78 @@ function formatExpenseRow(row) {
     is_recurring: Boolean(row.is_recurring),
   };
 }
+
+router.get(
+  '/categories',
+  asyncHandler(async (_req, res) => {
+    const db = getDb();
+    const rows = await db.all('SELECT * FROM expense_categories ORDER BY is_default DESC, id ASC');
+    return res.json({
+      categories: rows.map((c) => ({
+        ...c,
+        is_recurring: Boolean(c.is_recurring),
+        is_default: Boolean(c.is_default),
+      })),
+    });
+  })
+);
+
+router.post(
+  '/categories',
+  asyncHandler(async (req, res) => {
+    const db = getDb();
+    const body = req.body || {};
+    const name = String(body.name || '').trim();
+    if (!name) {
+      return res.status(400).json({ error: 'Category name is required' });
+    }
+
+    const existing = await db.get('SELECT id FROM expense_categories WHERE LOWER(name) = LOWER(?)', [name]);
+    if (existing) {
+      return res.status(409).json({ error: `Category "${name}" already exists` });
+    }
+
+    const defaultType = VALID_TYPES.has(body.default_type) ? body.default_type : 'Variable';
+    const isRecurring = body.is_recurring ? 1 : 0;
+    const countRow = await db.get('SELECT COUNT(*) AS cnt FROM expense_categories');
+    const color =
+      /^#[0-9a-fA-F]{6}$/.test(String(body.color || ''))
+        ? String(body.color)
+        : CUSTOM_COLORS[Number(countRow?.cnt || 0) % CUSTOM_COLORS.length];
+    const now = new Date().toISOString();
+
+    const info = await db.run(
+      `INSERT INTO expense_categories (name, default_type, is_recurring, is_default, color, created_at)
+       VALUES (?, ?, ?, 0, ?, ?)`,
+      [name, defaultType, isRecurring, color, now]
+    );
+
+    const created = await db.get('SELECT * FROM expense_categories WHERE id = ?', [info.lastInsertRowid]);
+    return res.status(201).json({
+      category: {
+        ...created,
+        is_recurring: Boolean(created.is_recurring),
+        is_default: Boolean(created.is_default),
+      },
+    });
+  })
+);
+
+router.delete(
+  '/categories/:id',
+  asyncHandler(async (req, res) => {
+    const db = getDb();
+    const existing = await db.get('SELECT * FROM expense_categories WHERE id = ?', [req.params.id]);
+    if (!existing) {
+      return res.status(404).json({ error: 'Category not found' });
+    }
+    if (Number(existing.is_default) === 1) {
+      return res.status(400).json({ error: 'Default categories cannot be deleted' });
+    }
+    await db.run('DELETE FROM expense_categories WHERE id = ?', [existing.id]);
+    return res.json({ deleted: true, id: Number(req.params.id) });
+  })
+);
 
 router.get(
   '/summary',

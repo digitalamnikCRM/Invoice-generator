@@ -16,6 +16,7 @@ import {
   Sparkles,
   Megaphone,
   Zap,
+  Tag,
 } from 'lucide-react';
 
 const INCOME_NAV_ITEMS = [
@@ -27,14 +28,13 @@ const INCOME_NAV_ITEMS = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-const EXPENSE_NAV_ITEMS = [
+const EXPENSE_DEFAULT_NAV_ITEMS = [
   { id: 'expense-salary', label: '1. Salary', icon: Users },
   { id: 'expense-rents', label: '2. Rents', icon: Home },
   { id: 'expense-tea', label: '3. Tea / Coffee / Extra', icon: Coffee },
   { id: 'expense-housekeeping', label: '4. House Keeping', icon: Sparkles },
   { id: 'expense-marketing', label: '5. AI Tool / Marketing', icon: Megaphone },
   { id: 'expense-light', label: '6. Light Bill', icon: Zap },
-  { id: 'expense-all', label: '7. All Expense (Final)', icon: BarChart3 },
 ];
 
 export default function Layout({
@@ -45,12 +45,29 @@ export default function Layout({
   user,
   settings,
   reminderCount = 0,
+  expenseCategories = [],
   onLogout,
   children,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navItems = workspaceMode === 'expenses' ? EXPENSE_NAV_ITEMS : INCOME_NAV_ITEMS;
+  const customExpenseItems = expenseCategories
+    .filter((c) => !c.is_default)
+    .map((c, idx) => ({
+      id: `expense-cat:${c.name}`,
+      label: `${7 + idx}. ${c.name}`,
+      icon: Tag,
+    }));
+
+  const finalIndex = 7 + customExpenseItems.length;
+  const navItems =
+    workspaceMode === 'expenses'
+      ? [
+          ...EXPENSE_DEFAULT_NAV_ITEMS,
+          ...customExpenseItems,
+          { id: 'expense-all', label: `${finalIndex}. All Expense (Final)`, icon: BarChart3 },
+        ]
+      : INCOME_NAV_ITEMS;
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">

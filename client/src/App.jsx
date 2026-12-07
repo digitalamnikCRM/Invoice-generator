@@ -18,6 +18,7 @@ export default function App() {
   const [selectedMonthForNav, setSelectedMonthForNav] = useState('');
   const [settings, setSettings] = useState(null);
   const [reminderCount, setReminderCount] = useState(0);
+  const [expenseCategories, setExpenseCategories] = useState([]);
 
   useEffect(() => {
     const handleExpired = () => {
@@ -39,6 +40,7 @@ export default function App() {
       setUser(boot.user);
       setSettings(boot.settings);
       setReminderCount(boot.reminder_count || 0);
+      loadExpenseCategories();
     } catch {
       setToken('');
       setUser(null);
@@ -47,11 +49,21 @@ export default function App() {
     }
   }
 
+  async function loadExpenseCategories() {
+    try {
+      const res = await apiRequest('/api/expenses/categories');
+      setExpenseCategories(res.categories || []);
+    } catch {
+      // ignore
+    }
+  }
+
   async function loadBootstrap() {
     try {
       const boot = await apiRequest('/api/auth/bootstrap');
       setSettings(boot.settings);
       setReminderCount(boot.reminder_count || 0);
+      loadExpenseCategories();
     } catch {
       // ignore
     }
@@ -97,6 +109,7 @@ export default function App() {
       user={user}
       settings={settings}
       reminderCount={reminderCount}
+      expenseCategories={expenseCategories}
       onLogout={handleLogout}
     >
       {workspaceMode === 'expenses' ? (
@@ -104,6 +117,11 @@ export default function App() {
           activeTab={activePage}
           onSelectTab={(tab) => setActivePage(tab)}
           settings={settings}
+          expenseCategories={expenseCategories}
+          onCategoriesChanged={(cats) => {
+            if (Array.isArray(cats)) setExpenseCategories(cats);
+            else loadExpenseCategories();
+          }}
           onSwitchToIncome={() => switchWorkspace('income')}
         />
       ) : (

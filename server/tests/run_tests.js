@@ -392,6 +392,35 @@ async function runTests() {
     assert.ok(Array.isArray(yearlyRes.data.available_years) && yearlyRes.data.available_years.includes(2026));
     assert.ok(yearlyRes.data.summary.total_expenses >= 10000);
 
+    // Custom expense category CRUD
+    const catsRes = await request(baseUrl, 'GET', '/api/expenses/categories', { token });
+    assert.ok(catsRes.data.categories.length >= 6);
+    const createdCat = await request(baseUrl, 'POST', '/api/expenses/categories', {
+      token,
+      body: { name: 'Internet & WiFi', default_type: 'Fixed', is_recurring: true },
+    });
+    assert.equal(createdCat.status, 201);
+    assert.equal(createdCat.data.category.name, 'Internet & WiFi');
+
+    const expCustom = await request(baseUrl, 'POST', '/api/expenses', {
+      token,
+      body: {
+        month_id: decId,
+        title: 'Airtel Fiber',
+        category: 'Internet & WiFi',
+        expense_type: 'Fixed',
+        amount: 1200,
+        status: 'Paid',
+        is_recurring: true,
+      },
+    });
+    assert.equal(expCustom.status, 201);
+
+    const delCustomCat = await request(baseUrl, 'DELETE', `/api/expenses/categories/${createdCat.data.category.id}`, {
+      token,
+    });
+    assert.equal(delCustomCat.status, 200);
+
     console.log('ALL 16 END-TO-END TESTS PASSED SUCCESSFULLY!');
   } finally {
     await closeBrowser().catch(() => {});

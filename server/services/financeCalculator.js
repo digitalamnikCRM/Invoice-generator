@@ -55,7 +55,15 @@ function parseMonthIds(monthIdsRaw, allMonths, yearRaw) {
  * and Expenses across one or multiple selected months, or a full year.
  */
 async function calculateConnectedFinance(db, { monthIdsRaw, yearRaw } = {}) {
-  const allMonths = await db.all('SELECT * FROM billing_months ORDER BY year ASC, month ASC');
+  const [allMonths, rawCategories] = await Promise.all([
+    db.all('SELECT * FROM billing_months ORDER BY year ASC, month ASC'),
+    db.all('SELECT * FROM expense_categories ORDER BY is_default DESC, id ASC'),
+  ]);
+  const categories = rawCategories.map((c) => ({
+    ...c,
+    is_recurring: Boolean(c.is_recurring),
+    is_default: Boolean(c.is_default),
+  }));
   const availableYears = Array.from(new Set(allMonths.map((m) => Number(m.year)))).sort((a, b) => a - b);
   const { isAll, selectedIds } = parseMonthIds(monthIdsRaw, allMonths, yearRaw);
 
@@ -65,6 +73,7 @@ async function calculateConnectedFinance(db, { monthIdsRaw, yearRaw } = {}) {
       selected_month_ids: [],
       available_years: availableYears,
       months: allMonths,
+      categories,
       summary: {
         paid_income: 0,
         total_invoiced: 0,
@@ -254,6 +263,7 @@ async function calculateConnectedFinance(db, { monthIdsRaw, yearRaw } = {}) {
     selected_month_ids: selectedIds,
     available_years: availableYears,
     months: allMonths,
+    categories,
     summary: {
       paid_income: paiseToRupees(paidIncomePaise),
       total_invoiced: paiseToRupees(totalInvoicedPaise),

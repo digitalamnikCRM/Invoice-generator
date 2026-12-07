@@ -323,6 +323,16 @@ const SCHEMA_SQLITE = `
     updated_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS expense_categories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL,
+    default_type TEXT NOT NULL DEFAULT 'Variable' CHECK (default_type IN ('Fixed', 'Variable')),
+    is_recurring INTEGER NOT NULL DEFAULT 0,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    color TEXT NOT NULL DEFAULT '#0ea5e9',
+    created_at TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_invoices_month ON invoices(month_id);
   CREATE INDEX IF NOT EXISTS idx_invoices_client ON invoices(client_id);
   CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
@@ -464,6 +474,16 @@ const SCHEMA_POSTGRES = `
     updated_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS expense_categories (
+    id SERIAL PRIMARY KEY,
+    name TEXT UNIQUE NOT NULL,
+    default_type TEXT NOT NULL DEFAULT 'Variable' CHECK (default_type IN ('Fixed', 'Variable')),
+    is_recurring SMALLINT NOT NULL DEFAULT 0,
+    is_default SMALLINT NOT NULL DEFAULT 0,
+    color TEXT NOT NULL DEFAULT '#0ea5e9',
+    created_at TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_invoices_month ON invoices(month_id);
   CREATE INDEX IF NOT EXISTS idx_invoices_client ON invoices(client_id);
   CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
@@ -570,6 +590,25 @@ async function seedInitialData(db, { isLocalDefault = false } = {}) {
       now,
     ]);
   }
+
+  const catCountRow = await db.get('SELECT COUNT(*) AS cnt FROM expense_categories');
+  if (Number(catCountRow?.cnt || 0) === 0) {
+    const defaults = [
+      ['Salary', 'Fixed', 1, 1, '#2563eb'],
+      ['Rents', 'Fixed', 1, 1, '#4f46e5'],
+      ['Tea/Coffee/Extra', 'Variable', 0, 1, '#f59e0b'],
+      ['House Keeping', 'Fixed', 1, 1, '#059669'],
+      ['AI Tool/Marketing', 'Variable', 0, 1, '#9333ea'],
+      ['Light Bill', 'Variable', 0, 1, '#f97316'],
+    ];
+    for (const [name, defaultType, isRecurring, isDefault, color] of defaults) {
+      await db.run(
+        `INSERT INTO expense_categories (name, default_type, is_recurring, is_default, color, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [name, defaultType, isRecurring, isDefault, color, now]
+      );
+    }
+  }
 }
 
 async function initDatabase(options = {}) {
@@ -657,6 +696,22 @@ async function initDatabase(options = {}) {
             );
             CREATE INDEX IF NOT EXISTS idx_expenses_month ON expenses(month_id);
             CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
+          `);
+        }
+        const catsReady = await adapter.get(
+          "SELECT to_regclass('public.expense_categories') IS NOT NULL AS ready"
+        );
+        if (!catsReady?.ready) {
+          await adapter.exec(`
+            CREATE TABLE IF NOT EXISTS expense_categories (
+              id SERIAL PRIMARY KEY,
+              name TEXT UNIQUE NOT NULL,
+              default_type TEXT NOT NULL DEFAULT 'Variable' CHECK (default_type IN ('Fixed', 'Variable')),
+              is_recurring SMALLINT NOT NULL DEFAULT 0,
+              is_default SMALLINT NOT NULL DEFAULT 0,
+              color TEXT NOT NULL DEFAULT '#0ea5e9',
+              created_at TEXT NOT NULL
+            );
           `);
         }
       }
