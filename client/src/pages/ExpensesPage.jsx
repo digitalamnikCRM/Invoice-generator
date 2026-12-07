@@ -43,7 +43,7 @@ const EXPENSE_TABS = [
     colorClass: 'bg-blue-50 text-blue-700 border-blue-200',
     barColor: 'bg-blue-600',
     strokeColor: '#2563eb',
-    description: 'Har employee ka naam aur salary add karein. Paid mark karte hi All Expense me update ho jayega.',
+    description: 'Add each employee name and monthly salary. Marking Paid updates All Expense automatically.',
   },
   {
     id: 'expense-rents',
@@ -60,7 +60,7 @@ const EXPENSE_TABS = [
     colorClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
     barColor: 'bg-indigo-600',
     strokeColor: '#4f46e5',
-    description: 'Office Rent, House Rent ya koi bhi rent add, edit ya remove karein.',
+    description: 'Add, edit, or remove Office Rent, House Rent, and other property rents.',
   },
   {
     id: 'expense-tea',
@@ -77,7 +77,7 @@ const EXPENSE_TABS = [
     colorClass: 'bg-amber-50 text-amber-700 border-amber-200',
     barColor: 'bg-amber-500',
     strokeColor: '#f59e0b',
-    description: 'Chai, coffee, snacks aur roz ke extra expenses yahan record karein.',
+    description: 'Record daily or monthly tea, coffee, snacks, and small extra expenses.',
   },
   {
     id: 'expense-housekeeping',
@@ -94,7 +94,7 @@ const EXPENSE_TABS = [
     colorClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     barColor: 'bg-emerald-600',
     strokeColor: '#059669',
-    description: 'Safai, maintenance aur housekeeping expenses yahan manage karein.',
+    description: 'Manage cleaning staff, maintenance, and housekeeping expenses.',
   },
   {
     id: 'expense-marketing',
@@ -111,7 +111,7 @@ const EXPENSE_TABS = [
     colorClass: 'bg-purple-50 text-purple-700 border-purple-200',
     barColor: 'bg-purple-600',
     strokeColor: '#9333ea',
-    description: 'AI tools, software subscriptions aur marketing expenses track karein.',
+    description: 'Track AI tools, software subscriptions, ad spend, and marketing expenses.',
   },
   {
     id: 'expense-light',
@@ -128,7 +128,7 @@ const EXPENSE_TABS = [
     colorClass: 'bg-orange-50 text-orange-700 border-orange-200',
     barColor: 'bg-orange-500',
     strokeColor: '#f97316',
-    description: 'Office aur ghar ke monthly bijli / light bills yahan add karein.',
+    description: 'Record monthly office and home electricity / light bills.',
   },
   {
     id: 'expense-all',
@@ -138,7 +138,7 @@ const EXPENSE_TABS = [
     colorClass: 'bg-slate-900 text-white border-slate-900',
     barColor: 'bg-slate-900',
     strokeColor: '#0f172a',
-    description: 'Final Review: Payment Aaya, Expenses Nikle, Profit/Loss aur har category ka percentage graph.',
+    description: 'Final Review: Paid Income, Paid Expenses, Net Profit/Loss, and category percentage charts.',
   },
 ];
 
@@ -964,7 +964,7 @@ export default function ExpensesPage({
             <div className="bg-white rounded-xl border border-emerald-200 p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                  1. Payment Aaya (Paid Income)
+                  1. Payment Received (Paid Income)
                 </span>
                 <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
                   <TrendingUp className="h-4 w-4" />
@@ -981,7 +981,7 @@ export default function ExpensesPage({
             <div className="bg-white rounded-xl border border-red-200 p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-red-700">
-                  2. Paid Expense Nikla
+                  2. Paid Expenses
                 </span>
                 <div className="p-2 rounded-lg bg-red-50 text-red-600">
                   <TrendingDown className="h-4 w-4" />
@@ -1035,7 +1035,7 @@ export default function ExpensesPage({
                     Category Share Graph (%)
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Har category ka total expense me percentage share
+                    Percentage share of each category in total expenses
                   </p>
                 </div>
                 <span className="text-xs font-bold text-slate-800 tabular-nums">
@@ -1053,7 +1053,7 @@ export default function ExpensesPage({
                     Income vs Expense & Profit % Graph
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Paid Income me se kitne % Expense hua aur kitne % Profit bacha
+                    Percentage of Paid Income spent on expenses vs retained as profit
                   </p>
                 </div>
               </div>
@@ -1395,8 +1395,8 @@ export default function ExpensesPage({
             </div>
             <p className="text-xs text-slate-500">
               {isAllTab
-                ? 'Left sidebar se koi bhi category open karke expense add karein.'
-                : 'Upar diye Quick Add form se turant entry add karein.'}
+                ? 'Open any category from the left sidebar to add expenses.'
+                : 'Use the Quick Add bar above to add entries.'}
             </p>
           </div>
         ) : (
@@ -1740,7 +1740,7 @@ export default function ExpensesPage({
                   className="h-4 w-4 rounded border-slate-300 text-slate-900"
                 />
                 <span className="text-xs font-semibold text-slate-700">
-                  Auto Monthly (Same salary/rent har naye month me continue rahe)
+                  Auto Monthly (Automatically continues into new months unless modified)
                 </span>
               </label>
 
