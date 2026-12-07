@@ -1576,9 +1576,14 @@ export default function ExpensesPage({
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(exp)}
-                        className="px-2.5 py-1 rounded-md border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        className={`inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                          exp.status === 'Paid'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                            : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+                        }`}
                       >
-                        {exp.status === 'Paid' ? 'Mark Pending' : 'Mark Paid'}
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {exp.status === 'Paid' ? 'Paid ✓' : 'Mark Paid'}
                       </button>
                       <button
                         type="button"
@@ -1667,6 +1672,19 @@ export default function ExpensesPage({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(exp)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                              exp.status === 'Paid'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                            }`}
+                            title={exp.status === 'Paid' ? 'Click to mark Pending' : 'Click to mark Paid'}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            {exp.status === 'Paid' ? 'Paid' : 'Mark Paid'}
+                          </button>
                           <button
                             type="button"
                             onClick={() => openEditModal(exp)}
