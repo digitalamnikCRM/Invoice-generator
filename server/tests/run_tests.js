@@ -317,7 +317,82 @@ async function runTests() {
     assert.equal(decAfterEdit.data.invoice.total_amount, 12500, 'Editing client must sync unpaid numbered Dec invoice');
     assert.equal(decAfterEdit.data.invoice.invoice_number, assignedNum, 'Invoice number must be preserved on edit');
 
-    console.log('ALL 15 END-TO-END TESTS PASSED SUCCESSFULLY!');
+    // 16. Connected Expenses & Multi-Month Calculator
+    // Check baseline summary for Dec & Jan (months[0], months[1])
+    const monthsListRes = await request(baseUrl, 'GET', '/api/months', { token });
+    const decId = monthsListRes.data.months[0].id;
+    const janId = monthsListRes.data.months[1].id;
+    const beforePaySummary = await request(baseUrl, 'GET', `/api/expenses/summary?month_ids=${decId}`, { token });
+    const paidIncomeBefore = beforePaySummary.data.summary.paid_income;
+
+    // Add an expense in Dec (10000, Fixed, recurring) and one in Jan (4000, Variable)
+    const expDec = await request(baseUrl, 'POST', '/api/expenses', {
+      token,
+      body: {
+        month_id: decId,
+        title: 'Office Rent',
+        category: 'Office Rent & Utilities',
+        expense_type: 'Fixed',
+        amount: 10000,
+        status: 'Paid',
+        is_recurring: true,
+      },
+    });
+    assert.equal(expDec.status, 201);
+
+    const expJan = await request(baseUrl, 'POST', '/api/expenses', {
+      token,
+      body: {
+        month_id: janId,
+        title: 'Meta Ads Boost',
+        category: 'Client Ad Spend & Shoots',
+        expense_type: 'Variable',
+        amount: 4000,
+        status: 'Pending',
+        is_recurring: false,
+      },
+    });
+    assert.equal(expJan.status, 201);
+
+    // Mark the Dec invoice (12500) as Paid -> Paid Income for Dec should jump by 12500!
+    await request(baseUrl, 'POST', '/api/payments', {
+      token,
+      body: {
+        invoice_id: decAfterImport.data.invoices[0].id,
+        amount: 12500,
+        payment_mode: 'UPI',
+      },
+    });
+
+    const afterPayDec = await request(baseUrl, 'GET', `/api/expenses/summary?month_ids=${decId}`, { token });
+    assert.equal(afterPayDec.data.summary.paid_income, paidIncomeBefore + 12500);
+    assert.equal(afterPayDec.data.summary.total_expenses, 10000);
+    assert.equal(afterPayDec.data.summary.net_profit, (paidIncomeBefore + 12500) - 10000);
+
+    // Multi-month selection (Dec + Jan)
+    const multiSummary = await request(baseUrl, 'GET', `/api/expenses/summary?month_ids=${decId},${janId}`, { token });
+    assert.equal(multiSummary.data.monthly_breakdown.length, 2);
+    assert.equal(multiSummary.data.summary.total_expenses, 14000);
+    assert.equal(multiSummary.data.summary.fixed_expenses, 10000);
+    assert.equal(multiSummary.data.summary.variable_expenses, 4000);
+
+    // Copy recurring from Dec to Jan
+    const copyRes = await request(baseUrl, 'POST', '/api/expenses/copy-recurring', {
+      token,
+      body: { source_month_id: decId, target_month_id: janId },
+    });
+    assert.equal(copyRes.data.copied_count, 1);
+
+    // Toggle status on Jan expense
+    const toggled = await request(baseUrl, 'PATCH', `/api/expenses/${expJan.data.expense.id}/toggle-status`, { token });
+    assert.equal(toggled.data.expense.status, 'Paid');
+
+    // Yearly summary filter
+    const yearlyRes = await request(baseUrl, 'GET', '/api/expenses/summary?year=2026', { token });
+    assert.ok(Array.isArray(yearlyRes.data.available_years) && yearlyRes.data.available_years.includes(2026));
+    assert.ok(yearlyRes.data.summary.total_expenses >= 10000);
+
+    console.log('ALL 16 END-TO-END TESTS PASSED SUCCESSFULLY!');
   } finally {
     await closeBrowser().catch(() => {});
     await new Promise((r) => server.close(r));

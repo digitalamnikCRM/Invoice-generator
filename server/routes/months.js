@@ -1,7 +1,7 @@
 const express = require('express');
 const { getDb } = require('../db');
 const { enrichInvoice } = require('../services/statusEngine');
-const { carryForwardActiveClientsToMonth } = require('../services/monthSync');
+const { carryForwardActiveClientsToMonth, carryForwardRecurringExpensesToMonth } = require('../services/monthSync');
 const { allocateNextNumberInTx } = require('../services/invoiceNumber');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -98,6 +98,7 @@ router.post(
       );
       const createdMonth = await tx.get('SELECT * FROM billing_months WHERE id = ?', [info.lastInsertRowid]);
       const carriedCount = await carryForwardActiveClientsToMonth(tx, createdMonth);
+      await carryForwardRecurringExpensesToMonth(tx, createdMonth);
 
       let generatedCount = 0;
       if (autoGenerate && carriedCount > 0) {

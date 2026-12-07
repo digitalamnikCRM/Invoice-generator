@@ -306,10 +306,29 @@ const SCHEMA_SQLITE = `
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    month_id INTEGER NOT NULL REFERENCES billing_months(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'General',
+    vendor TEXT NOT NULL DEFAULT '',
+    expense_type TEXT NOT NULL DEFAULT 'Variable' CHECK (expense_type IN ('Fixed', 'Variable')),
+    amount_paise INTEGER NOT NULL DEFAULT 0 CHECK (amount_paise >= 0),
+    expense_date TEXT NOT NULL,
+    payment_mode TEXT NOT NULL DEFAULT 'UPI' CHECK (payment_mode IN ('Bank Transfer', 'UPI', 'Cash', 'Card', 'Other')),
+    status TEXT NOT NULL DEFAULT 'Paid' CHECK (status IN ('Paid', 'Pending')),
+    is_recurring INTEGER NOT NULL DEFAULT 0,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_invoices_month ON invoices(month_id);
   CREATE INDEX IF NOT EXISTS idx_invoices_client ON invoices(client_id);
   CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
   CREATE INDEX IF NOT EXISTS idx_payments_invoice ON payments(invoice_id);
+  CREATE INDEX IF NOT EXISTS idx_expenses_month ON expenses(month_id);
+  CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
 `;
 
 const SCHEMA_POSTGRES = `
@@ -428,10 +447,29 @@ const SCHEMA_POSTGRES = `
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS expenses (
+    id SERIAL PRIMARY KEY,
+    month_id INTEGER NOT NULL REFERENCES billing_months(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'General',
+    vendor TEXT NOT NULL DEFAULT '',
+    expense_type TEXT NOT NULL DEFAULT 'Variable' CHECK (expense_type IN ('Fixed', 'Variable')),
+    amount_paise BIGINT NOT NULL DEFAULT 0 CHECK (amount_paise >= 0),
+    expense_date TEXT NOT NULL,
+    payment_mode TEXT NOT NULL DEFAULT 'UPI' CHECK (payment_mode IN ('Bank Transfer', 'UPI', 'Cash', 'Card', 'Other')),
+    status TEXT NOT NULL DEFAULT 'Paid' CHECK (status IN ('Paid', 'Pending')),
+    is_recurring SMALLINT NOT NULL DEFAULT 0,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_invoices_month ON invoices(month_id);
   CREATE INDEX IF NOT EXISTS idx_invoices_client ON invoices(client_id);
   CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
   CREATE INDEX IF NOT EXISTS idx_payments_invoice ON payments(invoice_id);
+  CREATE INDEX IF NOT EXISTS idx_expenses_month ON expenses(month_id);
+  CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
 `;
 
 async function seedInitialData(db, { isLocalDefault = false } = {}) {
@@ -595,6 +633,32 @@ async function initDatabase(options = {}) {
           ALTER TABLE settings ADD COLUMN IF NOT EXISTS invoice_prefix TEXT NOT NULL DEFAULT 'DA\\26-27\\';
           ALTER TABLE clients ADD COLUMN IF NOT EXISTS billing_cycle_day INTEGER NOT NULL DEFAULT 1;
         `);
+      } else {
+        const expensesReady = await adapter.get(
+          "SELECT to_regclass('public.expenses') IS NOT NULL AS ready"
+        );
+        if (!expensesReady?.ready) {
+          await adapter.exec(`
+            CREATE TABLE IF NOT EXISTS expenses (
+              id SERIAL PRIMARY KEY,
+              month_id INTEGER NOT NULL REFERENCES billing_months(id) ON DELETE CASCADE,
+              title TEXT NOT NULL,
+              category TEXT NOT NULL DEFAULT 'General',
+              vendor TEXT NOT NULL DEFAULT '',
+              expense_type TEXT NOT NULL DEFAULT 'Variable' CHECK (expense_type IN ('Fixed', 'Variable')),
+              amount_paise BIGINT NOT NULL DEFAULT 0 CHECK (amount_paise >= 0),
+              expense_date TEXT NOT NULL,
+              payment_mode TEXT NOT NULL DEFAULT 'UPI' CHECK (payment_mode IN ('Bank Transfer', 'UPI', 'Cash', 'Card', 'Other')),
+              status TEXT NOT NULL DEFAULT 'Paid' CHECK (status IN ('Paid', 'Pending')),
+              is_recurring SMALLINT NOT NULL DEFAULT 0,
+              notes TEXT NOT NULL DEFAULT '',
+              created_at TEXT NOT NULL,
+              updated_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_expenses_month ON expenses(month_id);
+            CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category);
+          `);
+        }
       }
       await seedInitialData(adapter, { isLocalDefault: false });
       dbAdapter = adapter;

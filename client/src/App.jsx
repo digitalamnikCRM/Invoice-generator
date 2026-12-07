@@ -70,7 +70,7 @@ export default function App() {
   function switchWorkspace(mode) {
     setWorkspaceMode(mode);
     if (mode === 'expenses') {
-      setActivePage('expense-dashboard');
+      setActivePage('expense-all');
     } else {
       setActivePage('dashboard');
     }
@@ -102,6 +102,7 @@ export default function App() {
       {workspaceMode === 'expenses' ? (
         <ExpensesPage
           activeTab={activePage}
+          onSelectTab={(tab) => setActivePage(tab)}
           settings={settings}
           onSwitchToIncome={() => switchWorkspace('income')}
         />

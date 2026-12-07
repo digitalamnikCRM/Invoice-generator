@@ -192,9 +192,76 @@ async function syncClientToOpenMonths(tx, client, { updateExistingDrafts = false
   return synced;
 }
 
+/**
+ * Automatically carries forward recurring expenses (e.g. Salary, Rents, House Keeping)
+ * from the latest earlier billing month into targetMonthRow with status 'Pending'.
+ */
+async function carryForwardRecurringExpensesToMonth(tx, targetMonthRow) {
+  if (!targetMonthRow) return 0;
+
+  const earlierMonth = await tx.get(
+    `SELECT bm.*
+     FROM billing_months bm
+     WHERE (bm.year < ? OR (bm.year = ? AND bm.month < ?))
+       AND EXISTS (SELECT 1 FROM expenses e WHERE e.month_id = bm.id AND e.is_recurring = 1)
+     ORDER BY bm.year DESC, bm.month DESC
+     LIMIT 1`,
+    [targetMonthRow.year, targetMonthRow.year, targetMonthRow.month]
+  );
+  if (!earlierMonth) return 0;
+
+  const recurringRows = await tx.all(
+    'SELECT * FROM expenses WHERE month_id = ? AND is_recurring = 1 ORDER BY id ASC',
+    [earlierMonth.id]
+  );
+  if (recurringRows.length === 0) return 0;
+
+  const existingRows = await tx.all(
+    'SELECT title, category FROM expenses WHERE month_id = ?',
+    [targetMonthRow.id]
+  );
+  const existingKeys = new Set(
+    existingRows.map((e) => `${String(e.title).toLowerCase()}::${String(e.category).toLowerCase()}`)
+  );
+
+  const now = new Date().toISOString();
+  const defaultDate = formatDateInMonth(targetMonthRow.year, targetMonthRow.month, 1);
+  let copied = 0;
+
+  for (const exp of recurringRows) {
+    const key = `${String(exp.title).toLowerCase()}::${String(exp.category).toLowerCase()}`;
+    if (existingKeys.has(key)) continue;
+    existingKeys.add(key);
+
+    await tx.run(
+      `INSERT INTO expenses (
+        month_id, title, category, vendor, expense_type, amount_paise,
+        expense_date, payment_mode, status, is_recurring, notes, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending', 1, ?, ?, ?)`,
+      [
+        targetMonthRow.id,
+        exp.title,
+        exp.category,
+        exp.vendor || '',
+        exp.expense_type || 'Fixed',
+        exp.amount_paise,
+        defaultDate,
+        exp.payment_mode || 'UPI',
+        exp.notes || '',
+        now,
+        now,
+      ]
+    );
+    copied += 1;
+  }
+
+  return copied;
+}
+
 module.exports = {
   formatDateInMonth,
   formatBillingCycleLabel,
   carryForwardActiveClientsToMonth,
   syncClientToOpenMonths,
+  carryForwardRecurringExpensesToMonth,
 };

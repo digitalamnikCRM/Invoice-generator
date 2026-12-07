@@ -38,6 +38,7 @@ const downloadsRoutes = require('./routes/downloads');
 const remindersRoutes = require('./routes/reminders');
 const reportsRoutes = require('./routes/reports');
 const settingsRoutes = require('./routes/settings');
+const expensesRoutes = require('./routes/expenses');
 
 function createApp(options = {}) {
   const app = express();
@@ -73,6 +74,7 @@ function createApp(options = {}) {
   app.use('/api/downloads', authMiddleware, downloadsRoutes);
   app.use('/api/reminders', authMiddleware, remindersRoutes);
   app.use('/api/reports', authMiddleware, reportsRoutes);
+  app.use('/api/expenses', authMiddleware, expensesRoutes);
   app.use(
     '/api/settings',
     (req, res, next) => {

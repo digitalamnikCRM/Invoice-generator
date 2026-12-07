@@ -10,9 +10,12 @@ import {
   Menu,
   X,
   Wallet,
-  Layers,
-  TrendingUp,
   ArrowLeftRight,
+  Home,
+  Coffee,
+  Sparkles,
+  Megaphone,
+  Zap,
 } from 'lucide-react';
 
 const INCOME_NAV_ITEMS = [
@@ -25,10 +28,13 @@ const INCOME_NAV_ITEMS = [
 ];
 
 const EXPENSE_NAV_ITEMS = [
-  { id: 'expense-dashboard', label: 'Expense Dashboard', icon: Wallet },
-  { id: 'expense-list', label: 'Monthly Expenses', icon: FileText },
-  { id: 'expense-categories', label: 'Categories & Vendors', icon: Layers },
-  { id: 'expense-pnl', label: 'Income vs Expense', icon: TrendingUp },
+  { id: 'expense-salary', label: '1. Salary', icon: Users },
+  { id: 'expense-rents', label: '2. Rents', icon: Home },
+  { id: 'expense-tea', label: '3. Tea / Coffee / Extra', icon: Coffee },
+  { id: 'expense-housekeeping', label: '4. House Keeping', icon: Sparkles },
+  { id: 'expense-marketing', label: '5. AI Tool / Marketing', icon: Megaphone },
+  { id: 'expense-light', label: '6. Light Bill', icon: Zap },
+  { id: 'expense-all', label: '7. All Expense (Final)', icon: BarChart3 },
 ];
 
 export default function Layout({
