@@ -26,6 +26,7 @@ import {
   ArrowRight,
   Tag,
   FolderPlus,
+  User,
 } from 'lucide-react';
 import { apiRequest, formatDate, formatINR } from '../api/client';
 
@@ -133,8 +134,25 @@ const EXPENSE_TABS = [
     description: 'Record monthly office and home electricity / light bills.',
   },
   {
+    id: 'expense-personal',
+    label: '7. Personal Expenses',
+    category: 'Personal Expenses',
+    icon: User,
+    titleLabel: 'Personal Expense',
+    titlePlaceholder: 'e.g. Fuel, Shopping, Dining',
+    vendorLabel: 'Paid To / Note',
+    vendorPlaceholder: 'Optional detail',
+    defaultType: 'Variable',
+    defaultRecurring: false,
+    defaultStatus: 'Paid',
+    colorClass: 'bg-pink-50 text-pink-700 border-pink-200',
+    barColor: 'bg-pink-600',
+    strokeColor: '#ec4899',
+    description: 'Add and manage manual personal expenses.',
+  },
+  {
     id: 'expense-all',
-    label: '7. All Expense (Monthly / Yearly)',
+    label: 'All Expense (Monthly / Yearly)',
     category: null,
     icon: BarChart3,
     colorClass: 'bg-slate-900 text-white border-slate-900',
@@ -267,10 +285,11 @@ export default function ExpensesPage({
       : allCategoryMeta.some((t) => t.id === activeTab)
       ? activeTab
       : 'expense-all';
+  const allTabMeta = EXPENSE_TABS[EXPENSE_TABS.length - 1];
   const currentTabMeta =
     normalizedTab === 'expense-all'
-      ? EXPENSE_TABS[6]
-      : allCategoryMeta.find((t) => t.id === normalizedTab) || EXPENSE_TABS[6];
+      ? allTabMeta
+      : allCategoryMeta.find((t) => t.id === normalizedTab) || allTabMeta;
   const isAllTab = normalizedTab === 'expense-all';
 
   const [months, setMonths] = useState([]);

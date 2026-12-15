@@ -600,12 +600,24 @@ async function seedInitialData(db, { isLocalDefault = false } = {}) {
       ['House Keeping', 'Fixed', 1, 1, '#059669'],
       ['AI Tool/Marketing', 'Variable', 0, 1, '#9333ea'],
       ['Light Bill', 'Variable', 0, 1, '#f97316'],
+      ['Personal Expenses', 'Variable', 0, 1, '#ec4899'],
     ];
     for (const [name, defaultType, isRecurring, isDefault, color] of defaults) {
       await db.run(
         `INSERT INTO expense_categories (name, default_type, is_recurring, is_default, color, created_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
         [name, defaultType, isRecurring, isDefault, color, now]
+      );
+    }
+  } else {
+    const hasPersonal = await db.get(
+      "SELECT id FROM expense_categories WHERE LOWER(name) = LOWER('Personal Expenses')"
+    );
+    if (!hasPersonal) {
+      await db.run(
+        `INSERT INTO expense_categories (name, default_type, is_recurring, is_default, color, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        ['Personal Expenses', 'Variable', 0, 1, '#ec4899', now]
       );
     }
   }

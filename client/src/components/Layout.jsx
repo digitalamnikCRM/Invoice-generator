@@ -17,6 +17,7 @@ import {
   Megaphone,
   Zap,
   Tag,
+  User,
 } from 'lucide-react';
 
 const INCOME_NAV_ITEMS = [
@@ -35,6 +36,7 @@ const EXPENSE_DEFAULT_NAV_ITEMS = [
   { id: 'expense-housekeeping', label: '4. House Keeping', icon: Sparkles },
   { id: 'expense-marketing', label: '5. AI Tool / Marketing', icon: Megaphone },
   { id: 'expense-light', label: '6. Light Bill', icon: Zap },
+  { id: 'expense-personal', label: '7. Personal Expenses', icon: User },
 ];
 
 export default function Layout({
@@ -55,11 +57,11 @@ export default function Layout({
     .filter((c) => !c.is_default)
     .map((c, idx) => ({
       id: `expense-cat:${c.name}`,
-      label: `${7 + idx}. ${c.name}`,
+      label: `${8 + idx}. ${c.name}`,
       icon: Tag,
     }));
 
-  const finalIndex = 7 + customExpenseItems.length;
+  const finalIndex = 8 + customExpenseItems.length;
   const navItems =
     workspaceMode === 'expenses'
       ? [
