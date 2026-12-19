@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { X, Save } from 'lucide-react';
+import { X, Save, Plus, Trash2 } from 'lucide-react';
 import { apiRequest, formatINR } from '../api/client';
+
+const SERVICE_PRESETS = [
+  'Social media marketing',
+  'Meta Ads Management',
+  'Google Ads Management',
+  'Video Editing & Reels',
+  'Graphic Designing',
+  'Website Development',
+  'SEO Optimization',
+  'Content Writing',
+];
 
 export default function InvoiceModal({ open, invoice, monthId, clients = [], settings, onClose, onSaved }) {
   const isEdit = Boolean(invoice?.id);
@@ -15,6 +26,7 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
     service_description: '360° Digital Marketing Retainer',
     quantity: 1,
     rate: 0,
+    line_items: [{ description: '360° Digital Marketing Retainer', quantity: 1, rate: 0 }],
     apply_gst: false,
     gst_percent: 18,
     invoice_date: '',
@@ -30,6 +42,20 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
     if (!open) return;
     setError('');
     if (invoice) {
+      const initialItems =
+        Array.isArray(invoice.line_items) && invoice.line_items.length > 0
+          ? invoice.line_items.map((it) => ({
+              description: it.description || '',
+              quantity: it.quantity ?? 1,
+              rate: it.rate ?? 0,
+            }))
+          : [
+              {
+                description: invoice.service_description || 'Social media marketing',
+                quantity: invoice.quantity ?? 1,
+                rate: invoice.rate ?? 0,
+              },
+            ];
       setForm({
         client_id: invoice.client_id || '',
         client_name: invoice.client_name || '',
@@ -41,6 +67,7 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
         service_description: invoice.service_description || '',
         quantity: invoice.quantity ?? 1,
         rate: invoice.rate ?? 0,
+        line_items: initialItems,
         apply_gst: Boolean(invoice.apply_gst),
         gst_percent: invoice.gst_percent ?? settings?.default_gst_percent ?? 18,
         invoice_date: invoice.invoice_date || '',
@@ -61,6 +88,7 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
         service_description: '360° Digital Marketing Retainer',
         quantity: 1,
         rate: 0,
+        line_items: [{ description: '360° Digital Marketing Retainer', quantity: 1, rate: 0 }],
         apply_gst: Boolean(settings?.gst_enabled),
         gst_percent: settings?.default_gst_percent ?? 18,
         invoice_date: '',
@@ -89,25 +117,79 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
       client_phone: c.phone || '',
       service_description: c.service_description || prev.service_description,
       rate: c.monthly_retainer || 0,
+      line_items: [
+        {
+          description: c.service_description || 'Social media marketing',
+          quantity: 1,
+          rate: c.monthly_retainer || 0,
+        },
+        ...(prev.line_items?.length > 1 ? prev.line_items.slice(1) : []),
+      ],
       grace_period: c.grace_period ?? prev.grace_period,
       apply_gst: Boolean(settings?.gst_enabled) && Boolean(c.apply_gst),
     }));
   }
 
+  function addServiceRow(presetDesc = '') {
+    setForm((prev) => {
+      const items = [...(prev.line_items || [])];
+      if (
+        presetDesc &&
+        items.length === 1 &&
+        (!items[0].description || items[0].description === '360° Digital Marketing Retainer') &&
+        Number(items[0].rate || 0) === 0
+      ) {
+        items[0] = { ...items[0], description: presetDesc };
+      } else {
+        items.push({ description: presetDesc, quantity: 1, rate: 0 });
+      }
+      return { ...prev, line_items: items };
+    });
+  }
+
+  function updateServiceRow(index, field, value) {
+    setForm((prev) => {
+      const items = (prev.line_items || []).map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item
+      );
+      return { ...prev, line_items: items };
+    });
+  }
+
+  function removeServiceRow(index) {
+    setForm((prev) => {
+      const items = (prev.line_items || []).filter((_, idx) => idx !== index);
+      return { ...prev, line_items: items.length > 0 ? items : [{ description: '', quantity: 1, rate: 0 }] };
+    });
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+    const validItems = (form.line_items || []).filter((it) => String(it.description || '').trim());
+    if (validItems.length === 0) {
+      setError('Please enter at least one service description');
+      return;
+    }
     setSaving(true);
     try {
+      const payload = {
+        ...form,
+        line_items: validItems.map((it) => ({
+          description: String(it.description).trim(),
+          quantity: Number(it.quantity ?? 1),
+          rate: Number(it.rate ?? 0),
+        })),
+      };
       if (isEdit) {
         await apiRequest(`/api/invoices/${invoice.id}`, {
           method: 'PUT',
-          body: form,
+          body: payload,
         });
       } else {
         await apiRequest('/api/invoices', {
           method: 'POST',
-          body: { ...form, month_id: monthId },
+          body: { ...payload, month_id: monthId },
         });
       }
       onSaved();
@@ -121,9 +203,10 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
 
   if (!open) return null;
 
-  const qty = Number(form.quantity || 0);
-  const rate = Number(form.rate || 0);
-  const subtotal = Math.round(qty * rate * 100) / 100;
+  const subtotal = (form.line_items || []).reduce(
+    (sum, it) => sum + Math.round(Number(it.quantity || 0) * Number(it.rate || 0) * 100) / 100,
+    0
+  );
   const gstAmt = form.apply_gst ? Math.round(subtotal * Number(form.gst_percent || 0)) / 100 : 0;
   const grandTotal = subtotal + gstAmt;
   const symbol = settings?.currency_symbol || '₹';
@@ -239,42 +322,102 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Service Description *</label>
-            <input
-              type="text"
-              required
-              value={form.service_description}
-              onChange={(e) => setForm({ ...form, service_description: e.target.value })}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-slate-900"
-            />
+          {/* Multiple Services Section */}
+          <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-semibold text-slate-800">
+                Services ({(form.line_items || []).length}) *
+              </label>
+              <button
+                type="button"
+                onClick={() => addServiceRow('')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Service
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {SERVICE_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => addServiceRow(preset)}
+                  className="px-2 py-1 rounded-md bg-white border border-slate-200 hover:border-slate-400 text-[11px] font-medium text-slate-700"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              {(form.line_items || []).map((item, idx) => {
+                const lineAmount = Math.round(Number(item.quantity || 0) * Number(item.rate || 0) * 100) / 100;
+                return (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-lg border border-slate-200"
+                  >
+                    <div className="col-span-12 sm:col-span-6">
+                      <input
+                        type="text"
+                        required
+                        placeholder={`Service ${idx + 1} description`}
+                        value={item.description}
+                        onChange={(e) => updateServiceRow(idx, 'description', e.target.value)}
+                        className="w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
+                      />
+                    </div>
+                    <div className="col-span-4 sm:col-span-2">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        title="NOS / Quantity"
+                        placeholder="NOS"
+                        value={item.quantity}
+                        onChange={(e) => updateServiceRow(idx, 'quantity', e.target.value)}
+                        className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-5 sm:col-span-3">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        title={`Rate (${symbol})`}
+                        placeholder={`Amount (${symbol})`}
+                        value={item.rate}
+                        onChange={(e) => updateServiceRow(idx, 'rate', e.target.value)}
+                        className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md tabular-nums"
+                      />
+                    </div>
+                    <div className="col-span-3 sm:col-span-1 flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        disabled={(form.line_items || []).length <= 1}
+                        onClick={() => removeServiceRow(idx)}
+                        className="p-1.5 rounded-md text-red-500 hover:bg-red-50 disabled:opacity-30"
+                        title="Remove service"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    {(form.line_items || []).length > 1 && (
+                      <div className="col-span-12 text-right text-[11px] text-slate-500 tabular-nums -mt-1">
+                        Line Total: {formatINR(lineAmount, symbol)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Quantity</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                required
-                value={form.quantity}
-                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Rate ({symbol})</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                required
-                value={form.rate}
-                onChange={(e) => setForm({ ...form, rate: e.target.value })}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums"
-              />
-            </div>
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Apply GST</label>
               <label className="flex items-center gap-2 px-3 py-2 border border-slate-300 rounded-lg text-sm cursor-pointer">

@@ -40,6 +40,65 @@ function calculateInvoiceTotals({ quantity = 1, ratePaise = 0, applyGst = false,
   };
 }
 
+function calculateLineItemsTotals({ lineItems, quantity = 1, ratePaise = 0, applyGst = false, gstPercent = 0 }) {
+  if (!Array.isArray(lineItems) || lineItems.length === 0) {
+    const single = calculateInvoiceTotals({ quantity, ratePaise, applyGst, gstPercent });
+    return {
+      ...single,
+      items: null,
+      summaryDescription: null,
+    };
+  }
+
+  const normalized = [];
+  let subtotalPaise = 0;
+
+  for (const raw of lineItems) {
+    const description = String(raw?.description || raw?.service_description || '').trim();
+    if (!description) continue;
+    const qty = Number(raw?.quantity ?? 1);
+    if (!Number.isFinite(qty) || qty < 0) {
+      throw new Error('Each service quantity must be a non-negative number');
+    }
+    const itemRatePaise =
+      raw?.rate_paise !== undefined
+        ? Math.round(Number(raw.rate_paise || 0))
+        : rupeesToPaise(raw?.rate ?? 0);
+    if (!Number.isFinite(itemRatePaise) || itemRatePaise < 0) {
+      throw new Error('Each service rate must be a non-negative amount');
+    }
+    const amountPaise = Math.round(qty * itemRatePaise);
+    subtotalPaise += amountPaise;
+    normalized.push({
+      description,
+      quantity: qty,
+      rate_paise: itemRatePaise,
+      amount_paise: amountPaise,
+    });
+  }
+
+  if (normalized.length === 0) {
+    throw new Error('At least one service description is required');
+  }
+
+  const effectiveGstPercent = applyGst ? Math.max(0, Number(gstPercent || 0)) : 0;
+  const gstAmountPaise = applyGst ? Math.round((subtotalPaise * effectiveGstPercent) / 100) : 0;
+  const totalAmountPaise = subtotalPaise + gstAmountPaise;
+  const summaryDescription = normalized.map((it) => it.description).join(', ');
+
+  return {
+    items: normalized,
+    summaryDescription,
+    quantity: normalized.length === 1 ? normalized[0].quantity : 1,
+    ratePaise: normalized.length === 1 ? normalized[0].rate_paise : subtotalPaise,
+    subtotalPaise,
+    applyGst: Boolean(applyGst),
+    gstPercent: effectiveGstPercent,
+    gstAmountPaise,
+    totalAmountPaise,
+  };
+}
+
 function formatINR(paise, symbol = '₹') {
   const amount = paiseToRupees(paise);
   const formatted = new Intl.NumberFormat('en-IN', {
@@ -62,6 +121,7 @@ module.exports = {
   rupeesToPaise,
   paiseToRupees,
   calculateInvoiceTotals,
+  calculateLineItemsTotals,
   formatINR,
   formatINRFixed,
 };

@@ -114,6 +114,29 @@ function renderInvoiceHtml(invoice, settings) {
   const monthShort = getShortMonth(invoice);
   const qtyDisplay = Number(invoice.quantity ?? 1);
 
+  let renderedItems = null;
+  if (Array.isArray(invoice.line_items) && invoice.line_items.length > 0) {
+    renderedItems = invoice.line_items;
+  } else if (invoice.line_items_json) {
+    try {
+      const parsed = JSON.parse(invoice.line_items_json);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        renderedItems = parsed;
+      }
+    } catch {
+      // ignore invalid JSON
+    }
+  }
+  if (!renderedItems) {
+    renderedItems = [
+      {
+        description: invoice.service_description || 'Social media marketing',
+        quantity: qtyDisplay,
+        amount_paise: invoice.subtotal_paise,
+      },
+    ];
+  }
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -516,13 +539,21 @@ function renderInvoiceHtml(invoice, settings) {
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td>01</td>
-              <td>${escapeHtml(invoice.service_description || 'Social media marketing')}</td>
+            ${renderedItems
+              .map(
+                (item, idx) => `<tr>
+              <td>${String(idx + 1).padStart(2, '0')}</td>
+              <td>${escapeHtml(item.description || 'Social media marketing')}</td>
               <td class="center">${escapeHtml(monthShort)}</td>
-              <td class="center">${escapeHtml(String(qtyDisplay))}</td>
-              <td class="right">${escapeHtml(formatSlashAmountSpaced(invoice.subtotal_paise))}</td>
-            </tr>
+              <td class="center">${escapeHtml(String(Number(item.quantity ?? 1)))}</td>
+              <td class="right">${escapeHtml(
+                formatSlashAmountSpaced(
+                  item.amount_paise ?? Math.round(Number(item.quantity ?? 1) * Number(item.rate_paise || 0))
+                )
+              )}</td>
+            </tr>`
+              )
+              .join('\n            ')}
           </tbody>
         </table>
         <div class="table-spacer"></div>

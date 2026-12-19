@@ -1,6 +1,6 @@
 const express = require('express');
 const { getDb } = require('../db');
-const { rupeesToPaise, calculateInvoiceTotals } = require('../services/money');
+const { rupeesToPaise, calculateLineItemsTotals } = require('../services/money');
 const { enrichInvoice } = require('../services/statusEngine');
 const { assignInvoiceNumber, assignInvoiceNumbersBulk } = require('../services/invoiceNumber');
 const asyncHandler = require('../utils/asyncHandler');
@@ -165,7 +165,17 @@ router.post(
           ? Number(body.gst_percent)
           : Number(settings.default_gst_percent || 0);
 
-      const totals = calculateInvoiceTotals({ quantity, ratePaise, applyGst, gstPercent });
+      const totals = calculateLineItemsTotals({
+        lineItems: body.line_items,
+        quantity,
+        ratePaise,
+        applyGst,
+        gstPercent,
+      });
+      const lineItemsJson = totals.items ? JSON.stringify(totals.items) : '';
+      const serviceSummary =
+        totals.summaryDescription ||
+        String(body.service_description ?? client?.service_description ?? '360° Digital Marketing Retainer').trim();
       const cycleDay = client?.billing_cycle_day || client?.payment_due_day || 1;
       const dueDay = client?.payment_due_day || cycleDay || 1;
       const maxDay = new Date(monthRow.year, monthRow.month, 0).getDate();
@@ -188,8 +198,8 @@ router.post(
           client_name, company_name, billing_address, client_gstin, client_email, client_phone,
           service_description, quantity, rate_paise, subtotal_paise,
           apply_gst, gst_percent, gst_amount_paise, total_amount_paise, amount_paid_paise,
-          invoice_date, due_date, grace_period, actual_payment_date, notes, created_at, updated_at
-        ) VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, ?, ?, ?)`,
+          invoice_date, due_date, grace_period, actual_payment_date, notes, line_items_json, created_at, updated_at
+        ) VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, ?, ?, ?, ?)`,
         [
           monthId,
           client ? client.id : null,
@@ -199,7 +209,7 @@ router.post(
           String(body.client_gstin ?? client?.gstin ?? '').trim().toUpperCase(),
           String(body.client_email ?? client?.email ?? '').trim(),
           String(body.phone ?? body.client_phone ?? client?.phone ?? '').trim(),
-          String(body.service_description ?? client?.service_description ?? '360° Digital Marketing Retainer').trim(),
+          serviceSummary,
           totals.quantity,
           totals.ratePaise,
           totals.subtotalPaise,
@@ -211,6 +221,7 @@ router.post(
           dueDate,
           gracePeriod,
           String(body.notes || '').trim(),
+          lineItemsJson,
           now,
           now,
         ]
@@ -254,7 +265,20 @@ router.put(
       const ratePaise = body.rate !== undefined ? rupeesToPaise(body.rate) : existing.rate_paise;
       const applyGst = body.apply_gst !== undefined ? Boolean(body.apply_gst) : Boolean(existing.apply_gst);
       const gstPercent = body.gst_percent !== undefined ? Number(body.gst_percent) : existing.gst_percent;
-      const totals = calculateInvoiceTotals({ quantity, ratePaise, applyGst, gstPercent });
+      const hasLineItemsPayload = Array.isArray(body.line_items);
+      const totals = calculateLineItemsTotals({
+        lineItems: hasLineItemsPayload ? body.line_items : null,
+        quantity,
+        ratePaise,
+        applyGst,
+        gstPercent,
+      });
+      const lineItemsJson = hasLineItemsPayload
+        ? JSON.stringify(totals.items || [])
+        : existing.line_items_json || '';
+      const serviceSummary =
+        totals.summaryDescription ||
+        String(body.service_description ?? existing.service_description).trim();
 
       const invoiceDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.invoice_date || ''))
         ? body.invoice_date
@@ -270,7 +294,7 @@ router.put(
           client_name = ?, company_name = ?, billing_address = ?, client_gstin = ?, client_email = ?, client_phone = ?,
           service_description = ?, quantity = ?, rate_paise = ?, subtotal_paise = ?,
           apply_gst = ?, gst_percent = ?, gst_amount_paise = ?, total_amount_paise = ?,
-          invoice_date = ?, due_date = ?, grace_period = ?, notes = ?, updated_at = ?
+          invoice_date = ?, due_date = ?, grace_period = ?, notes = ?, line_items_json = ?, updated_at = ?
         WHERE id = ?`,
         [
           clientName,
@@ -279,7 +303,7 @@ router.put(
           String(body.client_gstin ?? existing.client_gstin).trim().toUpperCase(),
           String(body.client_email ?? existing.client_email).trim(),
           String(body.client_phone ?? existing.client_phone).trim(),
-          String(body.service_description ?? existing.service_description).trim(),
+          serviceSummary,
           totals.quantity,
           totals.ratePaise,
           totals.subtotalPaise,
@@ -291,6 +315,7 @@ router.put(
           dueDate,
           gracePeriod,
           String(body.notes ?? existing.notes).trim(),
+          lineItemsJson,
           now,
           existing.id,
         ]

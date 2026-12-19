@@ -291,6 +291,7 @@ const SCHEMA_SQLITE = `
     grace_period INTEGER NOT NULL DEFAULT 3,
     actual_payment_date TEXT,
     notes TEXT NOT NULL DEFAULT '',
+    line_items_json TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
@@ -442,6 +443,7 @@ const SCHEMA_POSTGRES = `
     grace_period INTEGER NOT NULL DEFAULT 3,
     actual_payment_date TEXT,
     notes TEXT NOT NULL DEFAULT '',
+    line_items_json TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
@@ -726,6 +728,7 @@ async function initDatabase(options = {}) {
             );
           `);
         }
+        await adapter.exec("ALTER TABLE invoices ADD COLUMN IF NOT EXISTS line_items_json TEXT NOT NULL DEFAULT ''");
       }
       await seedInitialData(adapter, { isLocalDefault: false });
       dbAdapter = adapter;
@@ -758,6 +761,10 @@ async function initDatabase(options = {}) {
     const clientCols = rawDb.prepare('PRAGMA table_info(clients)').all().map((c) => c.name);
     if (!clientCols.includes('billing_cycle_day')) {
       rawDb.exec('ALTER TABLE clients ADD COLUMN billing_cycle_day INTEGER NOT NULL DEFAULT 1');
+    }
+    const invoiceCols = rawDb.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name);
+    if (!invoiceCols.includes('line_items_json')) {
+      rawDb.exec("ALTER TABLE invoices ADD COLUMN line_items_json TEXT NOT NULL DEFAULT ''");
     }
 
     const adapter = createSqliteAdapter(rawDb);

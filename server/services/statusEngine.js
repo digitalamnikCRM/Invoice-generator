@@ -184,11 +184,42 @@ function computeInvoiceStatus(invoice, referenceDate = null) {
   };
 }
 
+function parseLineItems(row) {
+  if (row.line_items_json) {
+    try {
+      const parsed = JSON.parse(row.line_items_json);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((it) => ({
+          description: String(it.description || ''),
+          quantity: Number(it.quantity ?? 1),
+          rate_paise: Number(it.rate_paise || 0),
+          rate: Math.round(Number(it.rate_paise || 0)) / 100,
+          amount_paise: Number(it.amount_paise ?? Math.round(Number(it.quantity ?? 1) * Number(it.rate_paise || 0))),
+          amount: Math.round(Number(it.amount_paise ?? Math.round(Number(it.quantity ?? 1) * Number(it.rate_paise || 0)))) / 100,
+        }));
+      }
+    } catch {
+      // fall back to single item
+    }
+  }
+  return [
+    {
+      description: row.service_description || 'Social media marketing',
+      quantity: Number(row.quantity ?? 1),
+      rate_paise: Number(row.rate_paise || 0),
+      rate: Math.round(Number(row.rate_paise || 0)) / 100,
+      amount_paise: Number(row.subtotal_paise || 0),
+      amount: Math.round(Number(row.subtotal_paise || 0)) / 100,
+    },
+  ];
+}
+
 function enrichInvoice(row, referenceDate = null) {
   const statusInfo = computeInvoiceStatus(row, referenceDate);
   return {
     ...row,
     apply_gst: Boolean(row.apply_gst),
+    line_items: parseLineItems(row),
     total_amount: Math.round(Number(row.total_amount_paise || 0)) / 100,
     subtotal: Math.round(Number(row.subtotal_paise || 0)) / 100,
     gst_amount: Math.round(Number(row.gst_amount_paise || 0)) / 100,

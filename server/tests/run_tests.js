@@ -421,7 +421,30 @@ async function runTests() {
     });
     assert.equal(delCustomCat.status, 200);
 
-    console.log('ALL 16 END-TO-END TESTS PASSED SUCCESSFULLY!');
+    // 17. Multiple services in a single invoice
+    const multiSvcInv = await request(baseUrl, 'POST', '/api/invoices', {
+      token,
+      body: {
+        month_id: janId,
+        client_name: 'Multi Service Client',
+        line_items: [
+          { description: 'Social media marketing', quantity: 1, rate: 8000 },
+          { description: 'Meta Ads Management', quantity: 2, rate: 2500 },
+        ],
+      },
+    });
+    assert.equal(multiSvcInv.status, 201);
+    assert.equal(multiSvcInv.data.invoice.total_amount, 13000);
+    assert.equal(multiSvcInv.data.invoice.line_items.length, 2);
+    const multiPreviewRes = await fetch(`${baseUrl}/api/downloads/invoice/${multiSvcInv.data.invoice.id}/preview`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const multiHtml = await multiPreviewRes.text();
+    assert.ok(multiHtml.includes('Social media marketing'));
+    assert.ok(multiHtml.includes('Meta Ads Management'));
+    assert.ok(multiHtml.includes('02'));
+
+    console.log('ALL 17 END-TO-END TESTS PASSED SUCCESSFULLY!');
   } finally {
     await closeBrowser().catch(() => {});
     await new Promise((r) => server.close(r));
