@@ -191,6 +191,7 @@ function parseLineItems(row) {
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed.map((it) => ({
           description: String(it.description || ''),
+          month: String(it.month || ''),
           quantity: Number(it.quantity ?? 1),
           rate_paise: Number(it.rate_paise || 0),
           rate: Math.round(Number(it.rate_paise || 0)) / 100,

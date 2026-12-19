@@ -544,7 +544,7 @@ function renderInvoiceHtml(invoice, settings) {
                 (item, idx) => `<tr>
               <td>${String(idx + 1).padStart(2, '0')}</td>
               <td>${escapeHtml(item.description || 'Social media marketing')}</td>
-              <td class="center">${escapeHtml(monthShort)}</td>
+              <td class="center">${escapeHtml(item.month ? String(item.month).trim().toUpperCase() : monthShort)}</td>
               <td class="center">${escapeHtml(String(Number(item.quantity ?? 1)))}</td>
               <td class="right">${escapeHtml(
                 formatSlashAmountSpaced(

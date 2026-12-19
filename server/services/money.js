@@ -68,9 +68,11 @@ function calculateLineItemsTotals({ lineItems, quantity = 1, ratePaise = 0, appl
       throw new Error('Each service rate must be a non-negative amount');
     }
     const amountPaise = Math.round(qty * itemRatePaise);
+    const month = String(raw?.month || '').trim();
     subtotalPaise += amountPaise;
     normalized.push({
       description,
+      month,
       quantity: qty,
       rate_paise: itemRatePaise,
       amount_paise: amountPaise,

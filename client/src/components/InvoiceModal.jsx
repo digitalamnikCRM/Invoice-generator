@@ -46,12 +46,14 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
         Array.isArray(invoice.line_items) && invoice.line_items.length > 0
           ? invoice.line_items.map((it) => ({
               description: it.description || '',
+              month: it.month || '',
               quantity: it.quantity ?? 1,
               rate: it.rate ?? 0,
             }))
           : [
               {
                 description: invoice.service_description || 'Social media marketing',
+                month: '',
                 quantity: invoice.quantity ?? 1,
                 rate: invoice.rate ?? 0,
               },
@@ -141,7 +143,7 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
       ) {
         items[0] = { ...items[0], description: presetDesc };
       } else {
-        items.push({ description: presetDesc, quantity: 1, rate: 0 });
+        items.push({ description: presetDesc, month: '', quantity: 1, rate: 0 });
       }
       return { ...prev, line_items: items };
     });
@@ -159,7 +161,7 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
   function removeServiceRow(index) {
     setForm((prev) => {
       const items = (prev.line_items || []).filter((_, idx) => idx !== index);
-      return { ...prev, line_items: items.length > 0 ? items : [{ description: '', quantity: 1, rate: 0 }] };
+      return { ...prev, line_items: items.length > 0 ? items : [{ description: '', month: '', quantity: 1, rate: 0 }] };
     });
   }
 
@@ -177,6 +179,7 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
         ...form,
         line_items: validItems.map((it) => ({
           description: String(it.description).trim(),
+          month: String(it.month || '').trim(),
           quantity: Number(it.quantity ?? 1),
           rate: Number(it.rate ?? 0),
         })),
@@ -351,6 +354,32 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
               ))}
             </div>
 
+            <datalist id="invoice-month-suggestions">
+              <option value="JAN" />
+              <option value="FEB" />
+              <option value="MAR" />
+              <option value="APR" />
+              <option value="MAY" />
+              <option value="JUN" />
+              <option value="JUL" />
+              <option value="AUG" />
+              <option value="SEP" />
+              <option value="OCT" />
+              <option value="NOV" />
+              <option value="DEC" />
+              <option value="JANUARY" />
+              <option value="FEBRUARY" />
+              <option value="MARCH" />
+              <option value="APRIL" />
+              <option value="JUNE" />
+              <option value="JULY" />
+              <option value="AUGUST" />
+              <option value="SEPTEMBER" />
+              <option value="OCTOBER" />
+              <option value="NOVEMBER" />
+              <option value="DECEMBER" />
+            </datalist>
+
             <div className="space-y-2">
               {(form.line_items || []).map((item, idx) => {
                 const lineAmount = Math.round(Number(item.quantity || 0) * Number(item.rate || 0) * 100) / 100;
@@ -359,7 +388,10 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
                     key={idx}
                     className="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-lg border border-slate-200"
                   >
-                    <div className="col-span-12 sm:col-span-6">
+                    <div className="col-span-12 sm:col-span-5 flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-400 tabular-nums w-5 shrink-0">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
                       <input
                         type="text"
                         required
@@ -370,6 +402,17 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
                       />
                     </div>
                     <div className="col-span-4 sm:col-span-2">
+                      <input
+                        type="text"
+                        list="invoice-month-suggestions"
+                        title="Month for this row (leave blank for invoice month)"
+                        placeholder="Month (e.g. DEC)"
+                        value={item.month || ''}
+                        onChange={(e) => updateServiceRow(idx, 'month', e.target.value)}
+                        className="w-full px-2 py-1.5 text-xs uppercase border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
+                      />
+                    </div>
+                    <div className="col-span-3 sm:col-span-2">
                       <input
                         type="number"
                         step="0.01"
@@ -382,7 +425,7 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
                         className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md tabular-nums"
                       />
                     </div>
-                    <div className="col-span-5 sm:col-span-3">
+                    <div className="col-span-3 sm:col-span-2">
                       <input
                         type="number"
                         step="0.01"
@@ -395,7 +438,7 @@ export default function InvoiceModal({ open, invoice, monthId, clients = [], set
                         className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-md tabular-nums"
                       />
                     </div>
-                    <div className="col-span-3 sm:col-span-1 flex items-center justify-end gap-1">
+                    <div className="col-span-2 sm:col-span-1 flex items-center justify-end gap-1">
                       <button
                         type="button"
                         disabled={(form.line_items || []).length <= 1}

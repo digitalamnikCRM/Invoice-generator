@@ -428,8 +428,8 @@ async function runTests() {
         month_id: janId,
         client_name: 'Multi Service Client',
         line_items: [
-          { description: 'Social media marketing', quantity: 1, rate: 8000 },
-          { description: 'Meta Ads Management', quantity: 2, rate: 2500 },
+          { description: 'Social media marketing', month: 'JANUARY', quantity: 1, rate: 8000 },
+          { description: 'Meta Ads Management', month: 'DEC', quantity: 2, rate: 2500 },
         ],
       },
     });
@@ -442,6 +442,8 @@ async function runTests() {
     const multiHtml = await multiPreviewRes.text();
     assert.ok(multiHtml.includes('Social media marketing'));
     assert.ok(multiHtml.includes('Meta Ads Management'));
+    assert.ok(multiHtml.includes('JANUARY'));
+    assert.ok(multiHtml.includes('DEC'));
     assert.ok(multiHtml.includes('02'));
 
     console.log('ALL 17 END-TO-END TESTS PASSED SUCCESSFULLY!');
